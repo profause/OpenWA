@@ -797,7 +797,55 @@
       "deleteFailed": "Gagal menghapus templat: {{message}}",
       "copied": "Nama templat disalin"
     },
-    "sessionSelect": "Sesi"
+    "sessionSelect": "Sesi",
+    "type": "Tipe",
+    "types": {
+      "text": "Teks",
+      "list": "Daftar",
+      "buttons": "Tombol"
+    },
+    "typeHints": {
+      "text": "Pesan teks biasa.",
+      "list": "Satu tombol membuka daftar opsi.",
+      "buttons": "Hingga tiga tombol balasan."
+    },
+    "titleField": "Judul",
+    "titlePlaceholder": "Judul opsional di atas pesan",
+    "listButton": "Label tombol daftar",
+    "listButtonPlaceholder": "mis. Pilih salah satu opsi",
+    "sections": "Bagian",
+    "sectionTitle": "Judul bagian",
+    "sectionTitlePlaceholder": "mis. Pengiriman",
+    "rowTitle": "Label opsi",
+    "rowTitlePlaceholder": "mis. Standar",
+    "rowDescription": "Deskripsi opsi",
+    "rowDescriptionPlaceholder": "mis. Tiba dalam 3-5 hari",
+    "rowId": "Id opsi (opsional)",
+    "idPlaceholder": "mis. standar",
+    "addSection": "Tambah bagian",
+    "addRow": "Tambah opsi",
+    "removeSection": "Hapus bagian",
+    "removeRow": "Hapus opsi",
+    "buttons": "Tombol",
+    "buttonLabel": "Label tombol",
+    "buttonPlaceholder": "mis. Lacak pesanan",
+    "buttonId": "Id tombol (opsional)",
+    "addButton": "Tambah tombol",
+    "removeButton": "Hapus tombol",
+    "errors": {
+      "title": "Perbaiki ini sebelum menyimpan:",
+      "interactiveTitleTooLong": "Judul dibatasi {{max}} karakter untuk tipe templat ini.",
+      "interactiveFooterTooLong": "Footer dibatasi {{max}} karakter untuk tipe templat ini.",
+      "listNeedsButtonText": "Templat daftar memerlukan label tombol yang membukanya.",
+      "listNeedsSection": "Templat daftar memerlukan setidaknya satu bagian.",
+      "listSectionNeedsRow": "Setiap bagian memerlukan setidaknya satu opsi.",
+      "listRowNeedsTitle": "Setiap opsi memerlukan label.",
+      "listSectionNeedsTitle": "Jika ada lebih dari satu bagian, setiap bagian harus punya judul.",
+      "listTooManyRows": "Daftar menampilkan paling banyak {{max}} opsi secara total.",
+      "buttonsNeedsButton": "Templat tombol memerlukan setidaknya satu tombol.",
+      "buttonsTooMany": "Pesan menampilkan paling banyak {{max}} tombol.",
+      "buttonNeedsBody": "Setiap tombol memerlukan label."
+    }
   },
   "apiKeys": {
     "title": "Kunci API",

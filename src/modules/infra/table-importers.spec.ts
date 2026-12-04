@@ -164,6 +164,54 @@ describe('templates table importer', () => {
     expect(skip(rows[2])).toBeNull();
     expect(skip(rows[3])).toBeNull();
   });
+
+  it('defaults a pre-list backup row to text and writes the list columns', () => {
+    const map = (row: Record<string, unknown>): unknown[] => templates!.map(row as never);
+
+    const legacy = map({ id: 't1', sessionId: 's1', name: 'promo', body: 'hi', header: null, footer: null });
+    expect(legacy[3]).toBe('text');
+    expect(legacy[7]).toBeNull();
+    expect(legacy[8]).toBeNull();
+
+    const list = map({
+      id: 't2',
+      sessionId: 's1',
+      name: 'delivery',
+      type: 'list',
+      body: 'hi',
+      header: null,
+      footer: null,
+      buttonText: 'Choose',
+      sections: [{ title: 'S', rows: [{ title: 'A' }] }],
+    });
+    expect(list[3]).toBe('list');
+    expect(list[7]).toBe('Choose');
+    // A decoded (Postgres) value is written back as the JSON text the column stores.
+    expect(list[8]).toBe('[{"title":"S","rows":[{"title":"A"}]}]');
+    expect(list[9]).toBeNull();
+
+    const buttons = map({
+      id: 't3',
+      sessionId: 's1',
+      name: 'actions',
+      type: 'buttons',
+      body: 'hi',
+      header: null,
+      footer: null,
+      buttons: [{ id: 'track', body: 'Track' }],
+    });
+    expect(buttons[3]).toBe('buttons');
+    expect(buttons[9]).toBe('[{"id":"track","body":"Track"}]');
+  });
+
+  it.each(['sections', 'buttons'])('refuses a %s value that is not valid JSON', column => {
+    expect(
+      templates!.skip?.(
+        { id: 't3', sessionId: 's1', name: 'x', [column]: '{not json' } as never,
+        [{ id: 't3', sessionId: 's1', name: 'x' }] as never,
+      ),
+    ).toBe(`Skipped template t3: ${column} is not valid JSON`);
+  });
 });
 
 /**
@@ -213,7 +261,7 @@ describe('table importers: NUL in free text', () => {
       },
       [3, 4, 7, 8, 9, 11, 12],
     ],
-    ['templates', { id: 't1', name: nul, body: nul, header: nul, footer: nul }, [2, 3, 4, 5]],
+    ['templates', { id: 't1', name: nul, body: nul, header: nul, footer: nul, buttonText: nul }, [2, 4, 5, 6, 7]],
     ['automationRules', { id: 'r1', name: nul, conditions: nul, replyText: nul }, [2, 4, 5]],
   ])('drops it from the %s text columns', (key, row, columns) => {
     const params = mapped(key, row);

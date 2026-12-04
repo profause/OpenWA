@@ -331,6 +331,18 @@ export const CURATED_CAPABILITY_EXCEPTIONS: Record<string, MethodCapability> = {
       '(Socket/socket.js) writes only its own creds and sends one link_code_companion_reg IQ, ' +
       'with no shared page; no side effect was observed there.',
   },
+  sendButtonsMessage: {
+    wwjs: { status: 'supported' },
+    baileys: { status: 'not-available', rootCause: 'adapter-gap' },
+    evidence:
+      'wwjs new Buttons(body, buttons, title, footer) (structures/Buttons.js; index.d.ts export) accepts [{id?, body}] and formats them into {buttonId, buttonText:{displayText}, type:1}, keeping at most three; baileys AnyMessageContent (Types/Message.d.ts) models the same reply buttons ({text, footer, buttons:[{buttonId, buttonText:{displayText}, type}]}), so only the OpenWA Baileys wiring is missing (adapters/baileys.adapter.ts sendButtonsMessage throws)',
+  },
+  sendListMessage: {
+    wwjs: { status: 'supported' },
+    baileys: { status: 'not-available', rootCause: 'adapter-gap' },
+    evidence:
+      'wwjs new List(body, buttonText, sections, title, footer) (structures/List.js; index.d.ts export) accepts {title, rows:[{id|rowId, title, description}]} and Client.sendMessage(to, list) serializes it; baileys AnyMessageContent (Types/Message.d.ts) models the same {text, title, footer, buttonText, sections} list content, so only the OpenWA Baileys wiring is missing (adapters/baileys.adapter.ts sendListMessage throws)',
+  },
   sendCatalog: {
     wwjs: { status: 'not-available', rootCause: 'library-limitation' },
     baileys: { status: 'not-available', rootCause: 'library-limitation' },

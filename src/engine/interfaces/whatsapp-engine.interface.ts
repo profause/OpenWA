@@ -436,6 +436,74 @@ export interface PollInput extends Quotable {
   allowMultipleAnswers?: boolean;
 }
 
+/** One selectable row of a List message. */
+export interface ListRowInput {
+  /**
+   * Id echoed back when the row is tapped. Optional: the engine generates one when omitted, and a
+   * caller that wants to recognise the answer should supply it.
+   */
+  id?: string;
+  /** Row label, shown in the list. */
+  title: string;
+  /** Optional second line under the row label. */
+  description?: string;
+}
+
+/** One titled group of rows in a List message. */
+export interface ListSectionInput {
+  /**
+   * Section label. Optional only for a single-section list: whatsapp-web.js refuses more than one
+   * untitled section (`[LT05]`), so a multi-section list must name every section.
+   */
+  title?: string;
+  /** Rows in this section, at least one. */
+  rows: ListRowInput[];
+}
+
+/**
+ * A WhatsApp List message: an optional title, a body, an optional footer, a button that opens the
+ * list, and the sections of rows behind it. Mirrors whatsapp-web.js's `List(body, buttonText,
+ * sections, title, footer)`.
+ */
+export interface ListInput extends Quotable {
+  /** List title (the header line above the body). */
+  title?: string;
+  /** Message body. */
+  body: string;
+  /** Footer line under the body. */
+  footer?: string;
+  /** Label of the button that opens the list. */
+  buttonText: string;
+  /** Sections, each holding the rows a recipient can pick. */
+  sections: ListSectionInput[];
+}
+
+/** One reply button of a Buttons message. */
+export interface ButtonSpecInput {
+  /**
+   * Id echoed back when the button is tapped. Optional: the engine generates one when omitted, and a
+   * caller that wants to recognise the answer should supply it.
+   */
+  id?: string;
+  /** Label shown on the button. */
+  body: string;
+}
+
+/**
+ * A WhatsApp reply-buttons message: an optional title, a body, an optional footer and up to three
+ * buttons. Mirrors whatsapp-web.js's `Buttons(body, buttons, title, footer)`.
+ */
+export interface ButtonsInput extends Quotable {
+  /** Message title (the header line above the body). */
+  title?: string;
+  /** Message body. */
+  body: string;
+  /** Footer line under the body. */
+  footer?: string;
+  /** Buttons to show, between one and three (whatsapp-web.js keeps only the first three). */
+  buttons: ButtonSpecInput[];
+}
+
 export interface ReactionSender {
   senderId: string;
   emoji: string;
@@ -1307,6 +1375,22 @@ export interface MessagingCapability {
   sendStickerMessage(chatId: string, media: MediaInput): Promise<MessageResult>;
 
   sendPollMessage(chatId: string, poll: PollInput): Promise<MessageResult>;
+
+  /**
+   * Send a List message (a button opening titled sections of selectable rows).
+   *
+   * whatsapp-web.js implements it (`List`); Baileys answers 501 (capability-matrix `not-available`,
+   * rootCause `adapter-gap`) until the adapter is wired.
+   */
+  sendListMessage(chatId: string, list: ListInput): Promise<MessageResult>;
+
+  /**
+   * Send a reply-buttons message (up to three buttons under an optional title, body and footer).
+   *
+   * whatsapp-web.js implements it (`Buttons`); Baileys answers 501 (capability-matrix
+   * `not-available`, rootCause `adapter-gap`) until the adapter is wired.
+   */
+  sendButtonsMessage(chatId: string, buttons: ButtonsInput): Promise<MessageResult>;
 
   /**
    * Reply to a message, quoting it. `mentions` tags participants exactly as on the send routes: the

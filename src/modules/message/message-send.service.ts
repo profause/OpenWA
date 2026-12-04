@@ -17,12 +17,17 @@ import {
   CustomLinkPreview,
   MediaInput,
   IWhatsAppEngine,
+  ButtonsInput,
+  ButtonSpecInput,
+  ListInput,
+  ListSectionInput,
   MessageResult,
 } from '../../engine/interfaces/whatsapp-engine.interface';
 import { Message, MessageDirection, MessageStatus } from './entities/message.entity';
 import { HookManager, applySendingGate } from '../../core/hooks';
 import { SendPacingService, SettleAdmission, countsTowardSendBreaker } from './send-pacing.service';
 import { TemplateService } from '../template/template.service';
+import { Template, TemplateType } from '../template/entities/template.entity';
 import { renderedLength, renderTemplate, TemplateRenderError } from '../../common/utils/template-render';
 import { createLogger } from '../../common/services/logger.service';
 import { SsrfBlockedError, SSRF_BLOCKED_CLIENT_MESSAGE } from '../../common/security/ssrf-guard';
@@ -46,6 +51,28 @@ const ARCHIVABLE_OUTBOUND_STATUSES: ReadonlySet<MessageStatus> = new Set([
 
 /** Default cap on a rendered template's final text; overridable via TEMPLATE_RENDER_MAX_CHARS. */
 export const DEFAULT_TEMPLATE_RENDER_MAX_CHARS = 64 * 1024;
+
+/**
+ * A `list` template after rendering, i.e. what the plugin gate receives and the engine is asked to
+ * send. `title`/`footer` stay absent when the template carried none.
+ */
+interface RenderedListTemplate {
+  chatId: string;
+  title?: string;
+  body: string;
+  footer?: string;
+  buttonText: string;
+  sections: ListSectionInput[];
+}
+
+/** A `buttons` template after rendering, i.e. what the plugin gate receives. */
+interface RenderedButtonsTemplate {
+  chatId: string;
+  title?: string;
+  body: string;
+  footer?: string;
+  buttons: ButtonSpecInput[];
+}
 
 /**
  * True when this write's media is only a remote-URL pointer (a URL-based send, whose bytes the
@@ -393,6 +420,13 @@ export class MessageSendService {
       templateName: dto.templateName,
     });
 
+    if (template.type === TemplateType.LIST) {
+      return this.sendListTemplate(sessionId, dto, template, initiatedDuringMessageSent);
+    }
+    if (template.type === TemplateType.BUTTONS) {
+      return this.sendButtonsTemplate(sessionId, dto, template, initiatedDuringMessageSent);
+    }
+
     const vars = dto.vars ?? {};
     const parts = [template.header, template.body, template.footer].filter(
       (segment): segment is string => segment != null && segment.length > 0,
@@ -432,6 +466,257 @@ export class MessageSendService {
       },
       initiatedDuringMessageSent,
     );
+  }
+
+  /**
+   * Refuse a rendered list the engine would reject, or the store would hand back as unrenderable:
+   * an empty body or button, a row with no title, or more than one untitled section (`[LT05]`).
+   */
+  private assertRenderedList(list: RenderedListTemplate): void {
+    if (!list.body) throw new BadRequestException('Rendered template is empty');
+    if (!list.buttonText) throw new BadRequestException('Rendered list button text is empty');
+    if (list.sections.length === 0) throw new BadRequestException('Rendered list has no sections');
+    if (list.sections.some(section => section.rows.some(row => !row.title))) {
+      throw new BadRequestException('Rendered list has a row with an empty title');
+    }
+    if (list.sections.length > 1 && list.sections.filter(section => !section.title).length > 1) {
+      throw new BadRequestException('A rendered list with more than one section must title every section');
+    }
+  }
+
+  /**
+   * `mentions` and `linkPreview` belong to text sends. An interactive template refuses them instead of
+   * dropping them silently: the caller asked for something the message cannot carry.
+   */
+  private assertInteractiveSendOptions(dto: SendTemplateMessageDto, type: 'list' | 'buttons'): void {
+    if (dto.mentions?.length) {
+      throw new BadRequestException(`mentions are not supported when sending a '${type}' template`);
+    }
+    if (dto.linkPreview !== undefined) {
+      throw new BadRequestException(`linkPreview is not supported when sending a '${type}' template`);
+    }
+  }
+
+  /**
+   * Render the title/body/footer an interactive template shares, after checking the whole rendered
+   * message (these three plus every payload segment) against the render cap. Caller-supplied variables
+   * can inflate a small template unboundedly, so the length is measured before anything is rendered.
+   */
+  private renderInteractiveEnvelope(
+    template: Template,
+    vars: Record<string, string>,
+    extraSegments: Array<string | null | undefined>,
+  ): { title?: string; body: string; footer?: string } {
+    const maxChars =
+      this.configService?.get<number>('template.renderMaxChars', DEFAULT_TEMPLATE_RENDER_MAX_CHARS) ??
+      DEFAULT_TEMPLATE_RENDER_MAX_CHARS;
+    const rawSegments = [template.header, template.body, template.footer, ...extraSegments].filter(
+      (segment): segment is string => segment != null && segment.length > 0,
+    );
+    const length = rawSegments.reduce((sum, part) => sum + renderedLength(part, vars), 0);
+    if (length > maxChars) {
+      throw new BadRequestException(`Rendered template is ${length} characters, over the ${maxChars}-character limit`);
+    }
+    return {
+      ...(template.header ? { title: renderTemplate(template.header, vars) } : {}),
+      body: renderTemplate(template.body, vars),
+      ...(template.footer ? { footer: renderTemplate(template.footer, vars) } : {}),
+    };
+  }
+
+  /** Refuse a rendered buttons message the engine would reject (`[BT01]`, more than three, empty label). */
+  private assertRenderedButtons(buttons: RenderedButtonsTemplate): void {
+    if (!buttons.body) throw new BadRequestException('Rendered template is empty');
+    if (buttons.buttons.length === 0) throw new BadRequestException('Rendered message has no buttons');
+    if (buttons.buttons.length > 3) throw new BadRequestException('WhatsApp shows at most 3 buttons on a message');
+    if (buttons.buttons.some(button => !button.body)) {
+      throw new BadRequestException('Rendered message has a button with an empty label');
+    }
+  }
+
+  /**
+   * Send a `buttons` template: render the title/body/footer and each button label with the same
+   * `{{variable}}` placeholders as a text template, then dispatch a whatsapp-web.js Buttons message.
+   *
+   * Like the list path, the rendered payload is what the plugin gate sees, so a `message:sending`
+   * handler can rewrite what is actually sent.
+   */
+  private async sendButtonsTemplate(
+    sessionId: string,
+    dto: SendTemplateMessageDto,
+    template: Template,
+    initiatedDuringMessageSent: boolean,
+  ): Promise<MessageResponseDto> {
+    this.assertInteractiveSendOptions(dto, 'buttons');
+    if (!template.buttons?.length) {
+      throw new BadRequestException("This 'buttons' template has no buttons");
+    }
+
+    const vars = dto.vars ?? {};
+    let rendered: RenderedButtonsTemplate;
+    try {
+      rendered = {
+        chatId: dto.chatId,
+        ...this.renderInteractiveEnvelope(
+          template,
+          vars,
+          template.buttons.map(button => button.body),
+        ),
+        buttons: template.buttons.map(button => ({
+          ...(button.id ? { id: button.id } : {}),
+          body: renderTemplate(button.body, vars),
+        })),
+      };
+    } catch (error) {
+      if (error instanceof TemplateRenderError) throw new BadRequestException(error.message);
+      throw error;
+    }
+
+    this.assertRenderedButtons(rendered);
+
+    const {
+      message,
+      finalDto,
+      engine,
+      initiatedDuringMessageSent: duringSend,
+    } = await this.applySendingGate(
+      sessionId,
+      'buttons',
+      rendered,
+      finalDto => ({
+        chatId: finalDto.chatId,
+        body: finalDto.body,
+        type: 'buttons',
+        metadata: {
+          buttons: {
+            ...(finalDto.title ? { title: finalDto.title } : {}),
+            body: finalDto.body,
+            ...(finalDto.footer ? { footer: finalDto.footer } : {}),
+            buttons: finalDto.buttons,
+          },
+        },
+      }),
+      // Re-checked on what the gate returns: a handler can rewrite the payload into one the engine
+      // would refuse, and by then the PENDING row would already exist.
+      finalDto => this.assertRenderedButtons(finalDto),
+      initiatedDuringMessageSent,
+    );
+
+    let result: MessageResult;
+    try {
+      result = await this.runEngineSend(sessionId, duringSend, () => {
+        const payload: ButtonsInput = {
+          ...(finalDto.title ? { title: finalDto.title } : {}),
+          body: finalDto.body,
+          ...(finalDto.footer ? { footer: finalDto.footer } : {}),
+          buttons: finalDto.buttons,
+        };
+        return engine.sendButtonsMessage(finalDto.chatId, payload);
+      });
+    } catch (error) {
+      return this.failSend(sessionId, 'buttons', message, finalDto, error);
+    }
+    return this.persistSentState(message, result);
+  }
+
+  /**
+   * Send a `list` template: render every text field (title, body, footer, button label, section
+   * titles, row titles/descriptions) with the same `{{variable}}` placeholders as a text template, then
+   * dispatch a whatsapp-web.js List.
+   *
+   * The rendered list becomes the plugin gate's input, exactly as a text template hands its rendered
+   * text to send-text, so a `message:sending` handler can rewrite what is actually sent. `mentions` and
+   * `linkPreview` are refused: neither has a meaning on a List message, and silently dropping a
+   * caller's request is worse than saying so.
+   */
+  private async sendListTemplate(
+    sessionId: string,
+    dto: SendTemplateMessageDto,
+    template: Template,
+    initiatedDuringMessageSent: boolean,
+  ): Promise<MessageResponseDto> {
+    this.assertInteractiveSendOptions(dto, 'list');
+    if (!template.buttonText || !template.sections?.length) {
+      throw new BadRequestException("This 'list' template has no buttonText or sections");
+    }
+
+    const vars = dto.vars ?? {};
+    let rendered: RenderedListTemplate;
+    try {
+      rendered = {
+        chatId: dto.chatId,
+        ...this.renderInteractiveEnvelope(template, vars, [
+          template.buttonText,
+          ...template.sections.flatMap(section => [
+            section.title,
+            ...section.rows.flatMap(row => [row.title, row.description]),
+          ]),
+        ]),
+        buttonText: renderTemplate(template.buttonText, vars),
+        sections: template.sections.map(section => {
+          const sectionTitle = section.title ? renderTemplate(section.title, vars) : '';
+          return {
+            ...(sectionTitle ? { title: sectionTitle } : {}),
+            rows: section.rows.map(row => ({
+              ...(row.id ? { id: row.id } : {}),
+              title: renderTemplate(row.title, vars),
+              ...(row.description ? { description: renderTemplate(row.description, vars) } : {}),
+            })),
+          };
+        }),
+      };
+    } catch (error) {
+      if (error instanceof TemplateRenderError) throw new BadRequestException(error.message);
+      throw error;
+    }
+
+    this.assertRenderedList(rendered);
+
+    const {
+      message,
+      finalDto,
+      engine,
+      initiatedDuringMessageSent: duringSend,
+    } = await this.applySendingGate(
+      sessionId,
+      'list',
+      rendered,
+      finalDto => ({
+        chatId: finalDto.chatId,
+        body: finalDto.body,
+        type: 'list',
+        metadata: {
+          list: {
+            ...(finalDto.title ? { title: finalDto.title } : {}),
+            body: finalDto.body,
+            ...(finalDto.footer ? { footer: finalDto.footer } : {}),
+            buttonText: finalDto.buttonText,
+            sections: finalDto.sections,
+          },
+        },
+      }),
+      // Re-checked on what the gate returns: a handler can rewrite the payload into a list that the
+      // engine would refuse, and by then the PENDING row would already exist.
+      finalDto => this.assertRenderedList(finalDto),
+      initiatedDuringMessageSent,
+    );
+
+    let result: MessageResult;
+    try {
+      result = await this.runEngineSend(sessionId, duringSend, () => {
+        const payload: ListInput = {
+          ...(finalDto.title ? { title: finalDto.title } : {}),
+          body: finalDto.body,
+          ...(finalDto.footer ? { footer: finalDto.footer } : {}),
+          buttonText: finalDto.buttonText,
+          sections: finalDto.sections,
+        };
+        return engine.sendListMessage(finalDto.chatId, payload);
+      });
+    } catch (error) {
+      return this.failSend(sessionId, 'list', message, finalDto, error);
+    }
+    return this.persistSentState(message, result);
   }
 
   async sendImage(sessionId: string, dto: SendMediaMessageDto): Promise<MessageResponseDto> {

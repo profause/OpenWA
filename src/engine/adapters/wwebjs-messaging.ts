@@ -5,6 +5,8 @@ import {
   LocationInput,
   ContactCard,
   DeliveryStatus,
+  ButtonsInput,
+  ListInput,
   MediaInput,
   MessageContact,
   MessageReaction,
@@ -397,7 +399,10 @@ function neutralMentions(mentions: string[]): string[] {
  * EngineNotSupportedError: the send methods are supported, and that class marks a whole method
  * unavailable in the capability matrix.
  */
-function ensureSendable(chatId: string, shape: 'reply' | 'location' | 'contact card' | 'poll' | 'sticker'): void {
+function ensureSendable(
+  chatId: string,
+  shape: 'reply' | 'location' | 'contact card' | 'poll' | 'sticker' | 'list' | 'buttons',
+): void {
   const channel = /@\w*newsletter\b/.test(chatId);
   if (/@\w*broadcast\b/.test(chatId) || (channel && shape !== 'poll' && shape !== 'sticker')) {
     const to = channel ? 'a channel' : 'a status or broadcast list';
@@ -976,6 +981,94 @@ export class WwebjsMessaging {
           this.quoteOptions(poll.quotedMessageId),
         ),
       poll.quotedMessageId,
+    );
+    return toMessageResult(msg);
+  }
+
+  async sendListMessage(chatId: string, list: ListInput): Promise<MessageResult> {
+    this.ensureReadyToSend();
+    ensureSendable(chatId, 'list');
+    // Imported dynamically for the same reason as Poll: the class lives on module.default in some builds.
+    const module = await import('whatsapp-web.js');
+    const List = module.List || module.default?.List;
+
+    // `List._format` throws on these shapes (LT02/03/04/05), and it throws a bare string. Validate
+    // here so the caller gets a 400 that names the problem instead of an opaque engine failure.
+    if (list.sections.length === 0) {
+      throw markNothingSent(new BadRequestException('A list message needs at least one section'));
+    }
+    const untitled = list.sections.filter(section => !section.title).length;
+    if (list.sections.length > 1 && untitled > 1) {
+      throw markNothingSent(
+        new BadRequestException('A list message with more than one section must title every section'),
+      );
+    }
+    for (const section of list.sections) {
+      if (section.rows.length === 0) {
+        throw markNothingSent(new BadRequestException('Every list section needs at least one row'));
+      }
+      if (section.rows.some(row => !row.title)) {
+        throw markNothingSent(new BadRequestException('Every list row needs a title'));
+      }
+    }
+
+    const sections = list.sections.map(section => ({
+      ...(section.title ? { title: section.title } : {}),
+      rows: section.rows.map(row => ({
+        ...(row.id ? { id: row.id } : {}),
+        title: row.title,
+        ...(row.description ? { description: row.description } : {}),
+      })),
+    }));
+
+    const msg = await this.sendResolved(
+      chatId,
+      to =>
+        this.client().sendMessage(
+          to,
+          new List(list.body, list.buttonText, sections, list.title ?? null, list.footer ?? null),
+          this.quoteOptions(list.quotedMessageId),
+        ),
+      list.quotedMessageId,
+    );
+    return toMessageResult(msg);
+  }
+
+  async sendButtonsMessage(chatId: string, buttons: ButtonsInput): Promise<MessageResult> {
+    this.ensureReadyToSend();
+    ensureSendable(chatId, 'buttons');
+    const module = await import('whatsapp-web.js');
+    const Buttons = module.Buttons || module.default?.Buttons;
+
+    // `Buttons._format` silently keeps only the first three buttons and throws a bare `[BT01]` when
+    // there are none. Refuse both here so the caller gets a 400 that names the problem.
+    if (buttons.buttons.length === 0) {
+      throw markNothingSent(new BadRequestException('A buttons message needs at least one button'));
+    }
+    if (buttons.buttons.length > 3) {
+      throw markNothingSent(new BadRequestException('WhatsApp shows at most 3 buttons on a message'));
+    }
+    if (buttons.buttons.some(button => !button.body)) {
+      throw markNothingSent(new BadRequestException('Every button needs a body (its label)'));
+    }
+
+    const msg = await this.sendResolved(
+      chatId,
+      to =>
+        this.client().sendMessage(
+          to,
+          new Buttons(
+            buttons.body,
+            buttons.buttons.map(button => ({
+              ...(button.id ? { id: button.id } : {}),
+              body: button.body,
+            })),
+            buttons.title ?? null,
+            buttons.footer ?? null,
+          ),
+          this.quoteOptions(buttons.quotedMessageId),
+        ),
+      buttons.quotedMessageId,
     );
     return toMessageResult(msg);
   }

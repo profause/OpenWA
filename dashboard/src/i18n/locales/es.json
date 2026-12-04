@@ -1052,7 +1052,55 @@
       "deleteFailed": "Error al eliminar la plantilla: {{message}}",
       "copied": "Nombre de plantilla copiado"
     },
-    "sessionSelect": "Sesión"
+    "sessionSelect": "Sesión",
+    "type": "Tipo",
+    "types": {
+      "text": "Texto",
+      "list": "Lista",
+      "buttons": "Botones"
+    },
+    "typeHints": {
+      "text": "Un mensaje de texto sin formato.",
+      "list": "Un botón abre una lista de opciones.",
+      "buttons": "Hasta tres botones de respuesta."
+    },
+    "titleField": "Título",
+    "titlePlaceholder": "Título opcional sobre el mensaje",
+    "listButton": "Etiqueta del botón de la lista",
+    "listButtonPlaceholder": "p. ej., Elegir una opción",
+    "sections": "Secciones",
+    "sectionTitle": "Título de la sección",
+    "sectionTitlePlaceholder": "p. ej., Entrega",
+    "rowTitle": "Etiqueta de la opción",
+    "rowTitlePlaceholder": "p. ej., Estándar",
+    "rowDescription": "Descripción de la opción",
+    "rowDescriptionPlaceholder": "p. ej., Llega en 3-5 días",
+    "rowId": "Id de la opción (opcional)",
+    "idPlaceholder": "p. ej., estandar",
+    "addSection": "Añadir sección",
+    "addRow": "Añadir opción",
+    "removeSection": "Quitar sección",
+    "removeRow": "Quitar opción",
+    "buttons": "Botones",
+    "buttonLabel": "Etiqueta del botón",
+    "buttonPlaceholder": "p. ej., Seguir pedido",
+    "buttonId": "Id del botón (opcional)",
+    "addButton": "Añadir botón",
+    "removeButton": "Quitar botón",
+    "errors": {
+      "title": "Corrige esto antes de guardar:",
+      "interactiveTitleTooLong": "El título se limita a {{max}} caracteres en este tipo de plantilla.",
+      "interactiveFooterTooLong": "El pie se limita a {{max}} caracteres en este tipo de plantilla.",
+      "listNeedsButtonText": "Una plantilla de lista necesita la etiqueta del botón que la abre.",
+      "listNeedsSection": "Una plantilla de lista necesita al menos una sección.",
+      "listSectionNeedsRow": "Cada sección necesita al menos una opción.",
+      "listRowNeedsTitle": "Cada opción necesita una etiqueta.",
+      "listSectionNeedsTitle": "Con más de una sección, cada sección necesita un título.",
+      "listTooManyRows": "Una lista muestra como máximo {{max}} opciones en total.",
+      "buttonsNeedsButton": "Una plantilla de botones necesita al menos un botón.",
+      "buttonsTooMany": "Un mensaje muestra como máximo {{max}} botones.",
+      "buttonNeedsBody": "Cada botón necesita una etiqueta."
+    }
   },
   "numberChecker": {
     "subtitle": "Verifica de forma silenciosa si los números de teléfono tienen cuentas de WhatsApp activas, sin enviar mensajes",

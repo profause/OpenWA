@@ -797,7 +797,55 @@
       "deleteFailed": "Failed to delete template: {{message}}",
       "copied": "Template name copied"
     },
-    "sessionSelect": "Session"
+    "sessionSelect": "Session",
+    "type": "Type",
+    "types": {
+      "text": "Text",
+      "list": "List",
+      "buttons": "Buttons"
+    },
+    "typeHints": {
+      "text": "A plain text message.",
+      "list": "One button opens a list of options.",
+      "buttons": "Up to three reply buttons."
+    },
+    "titleField": "Title",
+    "titlePlaceholder": "Optional title above the message",
+    "listButton": "List button label",
+    "listButtonPlaceholder": "e.g., Choose an option",
+    "sections": "Sections",
+    "sectionTitle": "Section title",
+    "sectionTitlePlaceholder": "e.g., Delivery",
+    "rowTitle": "Option label",
+    "rowTitlePlaceholder": "e.g., Standard",
+    "rowDescription": "Option description",
+    "rowDescriptionPlaceholder": "e.g., Arrives in 3-5 days",
+    "rowId": "Option id (optional)",
+    "idPlaceholder": "e.g., standard",
+    "addSection": "Add section",
+    "addRow": "Add option",
+    "removeSection": "Remove section",
+    "removeRow": "Remove option",
+    "buttons": "Buttons",
+    "buttonLabel": "Button label",
+    "buttonPlaceholder": "e.g., Track order",
+    "buttonId": "Button id (optional)",
+    "addButton": "Add button",
+    "removeButton": "Remove button",
+    "errors": {
+      "title": "Fix these before saving:",
+      "interactiveTitleTooLong": "The title is limited to {{max}} characters for this template type.",
+      "interactiveFooterTooLong": "The footer is limited to {{max}} characters for this template type.",
+      "listNeedsButtonText": "A list template needs the label of the button that opens it.",
+      "listNeedsSection": "A list template needs at least one section.",
+      "listSectionNeedsRow": "Every section needs at least one option.",
+      "listRowNeedsTitle": "Every option needs a label.",
+      "listSectionNeedsTitle": "With more than one section, every section needs a title.",
+      "listTooManyRows": "A list shows at most {{max}} options in total.",
+      "buttonsNeedsButton": "A buttons template needs at least one button.",
+      "buttonsTooMany": "A message shows at most {{max}} buttons.",
+      "buttonNeedsBody": "Every button needs a label."
+    }
   },
   "apiKeys": {
     "title": "API Keys",

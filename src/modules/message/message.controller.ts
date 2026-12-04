@@ -240,7 +240,7 @@ export class MessageController {
   @Post('send-template')
   @IdempotentSend()
   @RequireRole(ApiKeyRole.OPERATOR)
-  @ApiOperation({ summary: 'Render a stored text template and send it as a text message' })
+  @ApiOperation({ summary: 'Render a stored template (text, list or buttons) and send it' })
   @ApiParam({ name: 'sessionId', description: 'Session ID' })
   @ApiResponse({
     status: 201,
@@ -253,6 +253,11 @@ export class MessageController {
   })
   @ApiResponse({ status: 404, description: 'Template not found' })
   @ApiResponse({ status: 409, description: ENGINE_NOT_READY_409 })
+  @ApiResponse({
+    status: 501,
+    description:
+      "A 'list' or 'buttons' template on an engine that cannot send interactive messages (Baileys); nothing is sent.",
+  })
   @ApiResponse({ status: 503, description: SEND_503 })
   async sendTemplate(
     @Param('sessionId') sessionId: string,

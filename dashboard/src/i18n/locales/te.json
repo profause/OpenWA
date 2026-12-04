@@ -797,7 +797,55 @@
       "deleteFailed": "టెంప్లేట్ తొలగించడం విఫలమైంది: {{message}}",
       "copied": "టెంప్లేట్ పేరు కాపీ చేయబడింది"
     },
-    "sessionSelect": "సెషన్"
+    "sessionSelect": "సెషన్",
+    "type": "రకం",
+    "types": {
+      "text": "వచనం",
+      "list": "జాబితా",
+      "buttons": "బటన్లు"
+    },
+    "typeHints": {
+      "text": "సాధారణ వచన సందేశం.",
+      "list": "ఒక బటన్ ఎంపికల జాబితాను తెరుస్తుంది.",
+      "buttons": "గరిష్ఠంగా మూడు ప్రత్యుత్తర బటన్లు."
+    },
+    "titleField": "శీర్షిక",
+    "titlePlaceholder": "సందేశం పైన ఐచ్ఛిక శీర్షిక",
+    "listButton": "జాబితా బటన్ లేబుల్",
+    "listButtonPlaceholder": "ఉదా., ఒక ఎంపికను ఎంచుకోండి",
+    "sections": "విభాగాలు",
+    "sectionTitle": "విభాగ శీర్షిక",
+    "sectionTitlePlaceholder": "ఉదా., డెలివరీ",
+    "rowTitle": "ఎంపిక లేబుల్",
+    "rowTitlePlaceholder": "ఉదా., ప్రామాణిక",
+    "rowDescription": "ఎంపిక వివరణ",
+    "rowDescriptionPlaceholder": "ఉదా., 3-5 రోజుల్లో చేరుతుంది",
+    "rowId": "ఎంపిక ఐడి (ఐచ్ఛికం)",
+    "idPlaceholder": "ఉదా., standard",
+    "addSection": "విభాగం జోడించండి",
+    "addRow": "ఎంపిక జోడించండి",
+    "removeSection": "విభాగం తొలగించండి",
+    "removeRow": "ఎంపిక తొలగించండి",
+    "buttons": "బటన్లు",
+    "buttonLabel": "బటన్ లేబుల్",
+    "buttonPlaceholder": "ఉదా., ఆర్డర్‌ను ట్రాక్ చేయండి",
+    "buttonId": "బటన్ ఐడి (ఐచ్ఛికం)",
+    "addButton": "బటన్ జోడించండి",
+    "removeButton": "బటన్ తొలగించండి",
+    "errors": {
+      "title": "సేవ్ చేయడానికి ముందు వీటిని సరిచేయండి:",
+      "interactiveTitleTooLong": "ఈ టెంప్లేట్ రకంలో శీర్షిక {{max}} అక్షరాలకు పరిమితం.",
+      "interactiveFooterTooLong": "ఈ టెంప్లేట్ రకంలో ఫుటర్ {{max}} అక్షరాలకు పరిమితం.",
+      "listNeedsButtonText": "జాబితా టెంప్లేట్‌కు దాన్ని తెరిచే బటన్ లేబుల్ అవసరం.",
+      "listNeedsSection": "జాబితా టెంప్లేట్‌కు కనీసం ఒక విభాగం అవసరం.",
+      "listSectionNeedsRow": "ప్రతి విభాగానికి కనీసం ఒక ఎంపిక అవసరం.",
+      "listRowNeedsTitle": "ప్రతి ఎంపికకు లేబుల్ అవసరం.",
+      "listSectionNeedsTitle": "ఒకటి కంటే ఎక్కువ విభాగాలుంటే ప్రతి విభాగానికి శీర్షిక అవసరం.",
+      "listTooManyRows": "జాబితా మొత్తం గరిష్ఠంగా {{max}} ఎంపికలను చూపుతుంది.",
+      "buttonsNeedsButton": "బటన్ల టెంప్లేట్‌కు కనీసం ఒక బటన్ అవసరం.",
+      "buttonsTooMany": "సందేశం గరిష్ఠంగా {{max}} బటన్లను చూపుతుంది.",
+      "buttonNeedsBody": "ప్రతి బటన్‌కు లేబుల్ అవసరం."
+    }
   },
   "apiKeys": {
     "title": "API కీలు",

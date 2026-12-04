@@ -323,13 +323,17 @@ export const TABLE_IMPORTERS: AnyTableImporter[] = [
   defineTableImporter({
     key: 'templates',
     label: 'template',
-    sql: `INSERT INTO templates (id, "sessionId", name, body, header, footer, "createdAt", "updatedAt")
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    sql: `INSERT INTO templates (id, "sessionId", name, type, body, header, footer, "buttonText", sections, buttons, "createdAt", "updatedAt")
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
     id: (tpl: TemplateRow) => tpl.id,
     // (sessionId, name) is unique, and the name loses its NUL characters below. Two names of one
     // session that differ only by NUL would collide on insert and roll the whole restore back, after
     // any orphan engines were stopped; refuse the second one here instead, naming both rows.
     skip: (tpl: TemplateRow, rows: TemplateRow[] = []) => {
+      // `sections` and `buttons` are simple-json columns: TypeORM parses them on every read, so text
+      // that does not parse would make listing this session's templates throw.
+      const invalidJson = invalidJsonWarning('template', tpl.id, tpl, ['sections', 'buttons']);
+      if (invalidJson) return invalidJson;
       const name = nulFree(tpl.name);
       const owner = firstTemplateWithName(rows, tpl.sessionId, name);
       if (owner === undefined || owner === tpl.id) return null;
@@ -339,9 +343,17 @@ export const TABLE_IMPORTERS: AnyTableImporter[] = [
       tpl.id,
       tpl.sessionId,
       nulFree(tpl.name),
+      // Absent in a pre-list backup: 'text' is what every row of that backup is, and the column is NOT NULL.
+      tpl.type ?? 'text',
       nulFree(tpl.body),
       nulFree(tpl.header ?? null),
       nulFree(tpl.footer ?? null),
+      nulFree(tpl.buttonText ?? null),
+      // simple-json: Postgres hands the column back decoded, SQLite as text. Write it the way TypeORM reads it.
+      tpl.sections == null
+        ? null
+        : nulFree(typeof tpl.sections === 'string' ? tpl.sections : JSON.stringify(tpl.sections)),
+      tpl.buttons == null ? null : nulFree(typeof tpl.buttons === 'string' ? tpl.buttons : JSON.stringify(tpl.buttons)),
       tpl.createdAt,
       tpl.updatedAt,
     ],

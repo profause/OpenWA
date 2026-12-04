@@ -201,7 +201,15 @@ const MAPPINGS = {
     SessionStatsOverview: 'SessionsOverviewResponseDto',
     StatusMediaInput: 'StatusMediaInput',
     StatusRecord: 'StatusDto',
-    TemplateRecord: 'TemplateResponseDto',
+    TemplateButton: 'TemplateButtonDto',
+    TemplateButton: 'TemplateButtonDto',
+  TemplateListRow: 'TemplateListRowDto',
+    TemplateListSection: 'TemplateListSectionDto',
+    TemplateButton: 'TemplateButtonDto',
+    TemplateButton: 'TemplateButtonDto',
+  TemplateListRow: 'TemplateListRowDto',
+  TemplateListSection: 'TemplateListSectionDto',
+  TemplateRecord: 'TemplateResponseDto',
     WebhookTestResult: 'WebhookTestResponseDto',
   },
   'dashboard/src/services/api.ts': {
@@ -238,11 +246,11 @@ const MAPPINGS = {
  * not: a floor left below its mapping let that many pairs be dropped with nothing failing.
  */
 const MINIMUM_MAPPED = {
-  'sdk/javascript/src/types.ts': 123,
+  'sdk/javascript/src/types.ts': 126,
   'dashboard/src/services/api.ts': 22,
-  'sdk/python/openwa/types.py': 134,
-  'sdk/go': 135,
-  'sdk/java': 140,
+  'sdk/python/openwa/types.py': 137,
+  'sdk/go': 138,
+  'sdk/java': 143,
 };
 
 /** Known drift, deliberately not gated yet — each line is a to-adjudicate follow-up. */
@@ -499,6 +507,9 @@ const PYTHON_MAPPING = {
   StatusContact: 'StatusContactDto',
   StatusMediaInput: 'StatusMediaInput',
   StatusRecord: 'StatusDto',
+  TemplateButton: 'TemplateButtonDto',
+  TemplateListRow: 'TemplateListRowDto',
+  TemplateListSection: 'TemplateListSectionDto',
   TemplateRecord: 'TemplateResponseDto',
   UpdateTemplateRequest: 'UpdateTemplateDto',
   WebhookTestResult: 'WebhookTestResponseDto',
@@ -639,6 +650,9 @@ const GO_MAPPING = {
   StatusListResponse: 'StatusListResponseDto',
   StatusMediaInput: 'StatusMediaInput',
   StatusRecord: 'StatusDto',
+  TemplateButton: 'TemplateButtonDto',
+  TemplateListRow: 'TemplateListRowDto',
+  TemplateListSection: 'TemplateListSectionDto',
   TemplateRecord: 'TemplateResponseDto',
   UpdateTemplateRequest: 'UpdateTemplateDto',
   WebhookTestResult: 'WebhookTestResponseDto',
@@ -784,6 +798,9 @@ const JAVA_MAPPING = {
   StatusListResult: 'StatusListResponseDto',
   StatusMediaInput: 'StatusMediaInput',
   StatusRecord: 'StatusDto',
+  TemplateButton: 'TemplateButtonDto',
+  TemplateListRow: 'TemplateListRowDto',
+  TemplateListSection: 'TemplateListSectionDto',
   TemplateRecord: 'TemplateResponseDto',
   UpdateTemplateRequest: 'UpdateTemplateDto',
   WebhookTestResult: 'WebhookTestResponseDto',

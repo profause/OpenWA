@@ -810,7 +810,55 @@
       "deleteFailed": "מחיקת התבנית נכשלה: {{message}}",
       "copied": "שם התבנית הועתק"
     },
-    "sessionSelect": "Session"
+    "sessionSelect": "Session",
+    "type": "סוג",
+    "types": {
+      "text": "טקסט",
+      "list": "רשימה",
+      "buttons": "כפתורים"
+    },
+    "typeHints": {
+      "text": "הודעת טקסט רגילה.",
+      "list": "כפתור אחד פותח רשימת אפשרויות.",
+      "buttons": "עד שלושה כפתורי תגובה."
+    },
+    "titleField": "כותרת",
+    "titlePlaceholder": "כותרת אופציונלית מעל ההודעה",
+    "listButton": "תווית כפתור הרשימה",
+    "listButtonPlaceholder": "לדוגמה: בחירת אפשרות",
+    "sections": "מקטעים",
+    "sectionTitle": "כותרת המקטע",
+    "sectionTitlePlaceholder": "לדוגמה: משלוח",
+    "rowTitle": "תווית האפשרות",
+    "rowTitlePlaceholder": "לדוגמה: רגיל",
+    "rowDescription": "תיאור האפשרות",
+    "rowDescriptionPlaceholder": "לדוגמה: מגיע תוך 3-5 ימים",
+    "rowId": "מזהה האפשרות (אופציונלי)",
+    "idPlaceholder": "לדוגמה: standard",
+    "addSection": "הוספת מקטע",
+    "addRow": "הוספת אפשרות",
+    "removeSection": "הסרת המקטע",
+    "removeRow": "הסרת האפשרות",
+    "buttons": "כפתורים",
+    "buttonLabel": "תווית הכפתור",
+    "buttonPlaceholder": "לדוגמה: מעקב הזמנה",
+    "buttonId": "מזהה הכפתור (אופציונלי)",
+    "addButton": "הוספת כפתור",
+    "removeButton": "הסרת הכפתור",
+    "errors": {
+      "title": "תקנו את אלה לפני השמירה:",
+      "interactiveTitleTooLong": "הכותרת מוגבלת ל-{{max}} תווים בסוג תבנית זה.",
+      "interactiveFooterTooLong": "הכיתוב התחתון מוגבל ל-{{max}} תווים בסוג תבנית זה.",
+      "listNeedsButtonText": "תבנית רשימה זקוקה לתווית של הכפתור שפותח אותה.",
+      "listNeedsSection": "תבנית רשימה זקוקה למקטע אחד לפחות.",
+      "listSectionNeedsRow": "כל מקטע זקוק לאפשרות אחת לפחות.",
+      "listRowNeedsTitle": "כל אפשרות זקוקה לתווית.",
+      "listSectionNeedsTitle": "כשיש יותר ממקטע אחד, כל מקטע זקוק לכותרת.",
+      "listTooManyRows": "רשימה מציגה {{max}} אפשרויות לכל היותר בסך הכול.",
+      "buttonsNeedsButton": "תבנית כפתורים זקוקה לכפתור אחד לפחות.",
+      "buttonsTooMany": "הודעה מציגה {{max}} כפתורים לכל היותר.",
+      "buttonNeedsBody": "כל כפתור זקוק לתווית."
+    }
   },
   "apiKeys": {
     "title": "מפתחות API",

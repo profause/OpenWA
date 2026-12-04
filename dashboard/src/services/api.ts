@@ -188,22 +188,55 @@ export interface UpdateWebhookRequest {
   headers?: Record<string, string>;
 }
 
+/** One selectable row of a `list` template. */
+export interface MessageTemplateListRow {
+  id?: string;
+  title: string;
+  description?: string;
+}
+
+/** One titled group of rows of a `list` template. */
+export interface MessageTemplateListSection {
+  title?: string;
+  rows: MessageTemplateListRow[];
+}
+
+/** One reply button of a `buttons` template. */
+export interface MessageTemplateButton {
+  id?: string;
+  body: string;
+}
+
 export interface MessageTemplate {
   id: string;
   sessionId: string;
   name: string;
+  /** `text` (plain text), `list` (WhatsApp List) or `buttons` (WhatsApp reply buttons). Absent on a gateway
+   *  that predates the list/buttons template types, which only ever stored text. */
+  type?: 'text' | 'list' | 'buttons';
   body: string;
   header?: string | null;
   footer?: string | null;
+  /** List button label; only set for `type: 'list'`. */
+  buttonText?: string | null;
+  /** List sections and rows; only set for `type: 'list'`. */
+  sections?: MessageTemplateListSection[] | null;
+  /** Reply buttons; only set for `type: 'buttons'`. */
+  buttons?: MessageTemplateButton[] | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface TemplatePayload {
   name: string;
+  /** Defaults to `text`. The dashboard editor only authors text templates. */
+  type?: 'text' | 'list' | 'buttons';
   body: string;
   header?: string | null;
   footer?: string | null;
+  buttonText?: string;
+  sections?: MessageTemplateListSection[];
+  buttons?: MessageTemplateButton[];
 }
 
 export interface ApiKey {

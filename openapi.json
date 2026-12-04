@@ -4839,6 +4839,16 @@
               }
             }
           },
+          "501": {
+            "description": "A 'list' or 'buttons' template on an engine that cannot send interactive messages (Baileys); nothing is sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Baileys could not complete the recipient lookup within the request budget. On send routes, no message was handed to WhatsApp for this lookup failure. On Baileys, also when WhatsApp rate-limits the request (code 429: nothing was sent, and a keyed send frees its `Idempotency-Key`), times out a query it awaits (code 408: the outcome is not proven, and a keyed send keeps its `Idempotency-Key` taken), or the connection closes before the message is written (nothing was sent, and a keyed send frees its `Idempotency-Key`).",
             "content": {
@@ -4850,7 +4860,7 @@
             }
           }
         },
-        "summary": "Render a stored text template and send it as a text message",
+        "summary": "Render a stored template (text, list or buttons) and send it",
         "tags": [
           "messages"
         ]
@@ -22624,6 +22634,74 @@
           "statusUrl"
         ]
       },
+      "TemplateListRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id echoed back when this row is picked. Omit to let the engine generate one.",
+            "example": "ship-standard",
+            "maxLength": 200
+          },
+          "title": {
+            "type": "string",
+            "description": "Row label",
+            "example": "Standard shipping",
+            "maxLength": 24
+          },
+          "description": {
+            "type": "string",
+            "description": "Second line shown under the row label",
+            "example": "Arrives in 3-5 days",
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "TemplateListSectionDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Section label. Optional only when the list has a single section; more than one section must be titled.",
+            "example": "Delivery options",
+            "maxLength": 24
+          },
+          "rows": {
+            "description": "Selectable rows in this section",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateListRowDto"
+            }
+          }
+        },
+        "required": [
+          "rows"
+        ]
+      },
+      "TemplateButtonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id echoed back when this button is tapped. Omit to let the engine generate one.",
+            "example": "track-order",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "description": "Label shown on the button",
+            "example": "Track order",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
       "CreateTemplateDto": {
         "type": "object",
         "properties": {
@@ -22633,6 +22711,16 @@
             "example": "order-confirmation",
             "maxLength": 100
           },
+          "type": {
+            "type": "string",
+            "description": "What the template renders to. 'text' (default) sends a plain text message; 'list' sends a WhatsApp List message (requires `buttonText` and `sections`); 'buttons' sends up to three reply buttons (requires `buttons`). The interactive types are whatsapp-web.js only.",
+            "enum": [
+              "text",
+              "list",
+              "buttons"
+            ],
+            "default": "text"
+          },
           "body": {
             "type": "string",
             "description": "Template body with {{variable}} placeholders",
@@ -22641,7 +22729,7 @@
           },
           "header": {
             "type": "string",
-            "description": "Optional header text, prepended to the rendered body",
+            "description": "Optional header text, prepended to the rendered body. For a `list` or `buttons` template this is the message title.",
             "example": "OpenWA Store",
             "maxLength": 1024
           },
@@ -22650,6 +22738,28 @@
             "description": "Optional footer text, appended to the rendered body",
             "example": "Reply STOP to unsubscribe.",
             "maxLength": 1024
+          },
+          "buttonText": {
+            "type": "string",
+            "description": "Label of the button that opens a `list` template's sections. Required for `list`.",
+            "example": "Choose an option",
+            "maxLength": 20
+          },
+          "sections": {
+            "description": "Titled sections of rows for a `list` template. Required for `list`.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateListSectionDto"
+            }
+          },
+          "buttons": {
+            "description": "Reply buttons of a `buttons` template (1-3). Required for `buttons`.",
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateButtonDto"
+            }
           }
         },
         "required": [
@@ -22669,6 +22779,14 @@
           "name": {
             "type": "string"
           },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "list",
+              "buttons"
+            ]
+          },
           "body": {
             "type": "string"
           },
@@ -22679,6 +22797,27 @@
           "footer": {
             "type": "string",
             "nullable": true
+          },
+          "buttonText": {
+            "type": "string",
+            "nullable": true,
+            "description": "List button label (only for type 'list')"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "nullable": true,
+            "description": "List sections and rows (only for type 'list')"
+          },
+          "buttons": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "nullable": true,
+            "description": "Reply buttons (only for type 'buttons')"
           },
           "createdAt": {
             "format": "date-time",
@@ -22693,6 +22832,7 @@
           "id",
           "sessionId",
           "name",
+          "type",
           "body",
           "createdAt",
           "updatedAt"
@@ -22705,6 +22845,15 @@
             "type": "string",
             "description": "Template name",
             "maxLength": 100
+          },
+          "type": {
+            "type": "string",
+            "description": "What the template renders to. Changing to 'list' requires `buttonText` and `sections`; changing to 'buttons' requires `buttons`.",
+            "enum": [
+              "text",
+              "list",
+              "buttons"
+            ]
           },
           "body": {
             "type": "string",
@@ -22720,6 +22869,27 @@
             "type": "string",
             "description": "Optional footer text",
             "maxLength": 1024
+          },
+          "buttonText": {
+            "type": "string",
+            "description": "Label of the button that opens a `list` template's sections",
+            "maxLength": 20
+          },
+          "sections": {
+            "description": "Titled sections of rows for a `list` template",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateListSectionDto"
+            }
+          },
+          "buttons": {
+            "description": "Reply buttons of a `buttons` template (1-3)",
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateButtonDto"
+            }
           }
         }
       },

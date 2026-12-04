@@ -797,7 +797,55 @@
       "deleteFailed": "टेम्पलेट हटाने में विफल: {{message}}",
       "copied": "टेम्पलेट नाम कॉपी किया गया"
     },
-    "sessionSelect": "सत्र"
+    "sessionSelect": "सत्र",
+    "type": "प्रकार",
+    "types": {
+      "text": "टेक्स्ट",
+      "list": "सूची",
+      "buttons": "बटन"
+    },
+    "typeHints": {
+      "text": "एक सादा टेक्स्ट संदेश।",
+      "list": "एक बटन विकल्पों की सूची खोलता है।",
+      "buttons": "अधिकतम तीन उत्तर बटन।"
+    },
+    "titleField": "शीर्षक",
+    "titlePlaceholder": "संदेश के ऊपर वैकल्पिक शीर्षक",
+    "listButton": "सूची बटन का लेबल",
+    "listButtonPlaceholder": "जैसे, कोई विकल्प चुनें",
+    "sections": "अनुभाग",
+    "sectionTitle": "अनुभाग शीर्षक",
+    "sectionTitlePlaceholder": "जैसे, डिलीवरी",
+    "rowTitle": "विकल्प लेबल",
+    "rowTitlePlaceholder": "जैसे, मानक",
+    "rowDescription": "विकल्प विवरण",
+    "rowDescriptionPlaceholder": "जैसे, 3-5 दिनों में पहुँचेगा",
+    "rowId": "विकल्प आईडी (वैकल्पिक)",
+    "idPlaceholder": "जैसे, standard",
+    "addSection": "अनुभाग जोड़ें",
+    "addRow": "विकल्प जोड़ें",
+    "removeSection": "अनुभाग हटाएँ",
+    "removeRow": "विकल्प हटाएँ",
+    "buttons": "बटन",
+    "buttonLabel": "बटन लेबल",
+    "buttonPlaceholder": "जैसे, ऑर्डर ट्रैक करें",
+    "buttonId": "बटन आईडी (वैकल्पिक)",
+    "addButton": "बटन जोड़ें",
+    "removeButton": "बटन हटाएँ",
+    "errors": {
+      "title": "सहेजने से पहले इन्हें ठीक करें:",
+      "interactiveTitleTooLong": "इस टेम्पलेट प्रकार में शीर्षक {{max}} अक्षरों तक सीमित है।",
+      "interactiveFooterTooLong": "इस टेम्पलेट प्रकार में फ़ुटर {{max}} अक्षरों तक सीमित है।",
+      "listNeedsButtonText": "सूची टेम्पलेट को उसे खोलने वाले बटन का लेबल चाहिए।",
+      "listNeedsSection": "सूची टेम्पलेट में कम से कम एक अनुभाग चाहिए।",
+      "listSectionNeedsRow": "हर अनुभाग में कम से कम एक विकल्प चाहिए।",
+      "listRowNeedsTitle": "हर विकल्प को एक लेबल चाहिए।",
+      "listSectionNeedsTitle": "एक से अधिक अनुभाग हों तो हर अनुभाग का शीर्षक होना चाहिए।",
+      "listTooManyRows": "एक सूची कुल मिलाकर अधिकतम {{max}} विकल्प दिखाती है।",
+      "buttonsNeedsButton": "बटन टेम्पलेट में कम से कम एक बटन चाहिए।",
+      "buttonsTooMany": "एक संदेश अधिकतम {{max}} बटन दिखाता है।",
+      "buttonNeedsBody": "हर बटन को एक लेबल चाहिए।"
+    }
   },
   "apiKeys": {
     "title": "API कुंजियाँ",

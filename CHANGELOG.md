@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `list` and `buttons` template types: `POST`/`PUT /api/sessions/{sessionId}/templates` accept `type: "list"` with `buttonText` and `sections`, or `type: "buttons"` with `buttons`; `POST /api/sessions/{sessionId}/messages/send-template` sends a whatsapp-web.js `List` or `Buttons` message, and the new `sendListMessage`/`sendButtonsMessage` engine capabilities are implemented on whatsapp-web.js (Baileys answers `501`, capability-matrix `adapter-gap`).
+
 ## [0.32.0] - 2026-11-24
 
 ### Upgrade notes (behavior changes)

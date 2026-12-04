@@ -1387,14 +1387,42 @@ export interface AuthValidateResponse {
 
 // ── Template ──────────────────────────────────────────────────────
 
+export interface TemplateListRow {
+  /** Id echoed back when this row is picked. Omit to let the engine generate one. */
+  id?: string;
+  title: string;
+  description?: string;
+}
+
+export interface TemplateListSection {
+  /** Optional only for a single-section list; more than one section must be titled. */
+  title?: string;
+  rows: TemplateListRow[];
+}
+
+export interface TemplateButton {
+  /** Id echoed back when this button is tapped. Omit to let the engine generate one. */
+  id?: string;
+  /** Label shown on the button. */
+  body: string;
+}
+
 export interface TemplateRecord {
   id: string;
   sessionId: string;
   name: string;
+  /** What the template renders to: a plain text, List or Buttons message. */
+  type: 'text' | 'list' | 'buttons';
   /** Template body with `{{variable}}` placeholders. */
   body: string;
   header?: string | null;
   footer?: string | null;
+  /** List button label; only set for `type: 'list'`. */
+  buttonText?: string | null;
+  /** List sections and rows; only set for `type: 'list'`. */
+  sections?: TemplateListSection[] | null;
+  /** Reply buttons; only set for `type: 'buttons'`. */
+  buttons?: TemplateButton[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1402,9 +1430,17 @@ export interface TemplateRecord {
 export interface CreateTemplateRequest {
   /** Unique template name within the session. */
   name: string;
+  /** Defaults to `text`. A `list` template requires `buttonText` and `sections`; `buttons` requires `buttons`. */
+  type?: 'text' | 'list' | 'buttons';
   body: string;
   header?: string;
   footer?: string;
+  /** Label of the button that opens a `list` template's sections. */
+  buttonText?: string;
+  /** Titled sections of rows for a `list` template. */
+  sections?: TemplateListSection[];
+  /** Reply buttons (1-3) for a `buttons` template. */
+  buttons?: TemplateButton[];
 }
 
 export type UpdateTemplateRequest = Partial<CreateTemplateRequest>;

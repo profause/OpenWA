@@ -803,7 +803,55 @@
       "deleteFailed": "Impossibile eliminare il modello: {{message}}",
       "copied": "Nome del modello copiato"
     },
-    "sessionSelect": "Sessione"
+    "sessionSelect": "Sessione",
+    "type": "Tipo",
+    "types": {
+      "text": "Testo",
+      "list": "Lista",
+      "buttons": "Pulsanti"
+    },
+    "typeHints": {
+      "text": "Un messaggio di testo semplice.",
+      "list": "Un pulsante apre un elenco di opzioni.",
+      "buttons": "Fino a tre pulsanti di risposta."
+    },
+    "titleField": "Titolo",
+    "titlePlaceholder": "Titolo facoltativo sopra il messaggio",
+    "listButton": "Etichetta del pulsante dell'elenco",
+    "listButtonPlaceholder": "es. Scegli un'opzione",
+    "sections": "Sezioni",
+    "sectionTitle": "Titolo della sezione",
+    "sectionTitlePlaceholder": "es. Consegna",
+    "rowTitle": "Etichetta dell'opzione",
+    "rowTitlePlaceholder": "es. Standard",
+    "rowDescription": "Descrizione dell'opzione",
+    "rowDescriptionPlaceholder": "es. Consegna in 3-5 giorni",
+    "rowId": "Id dell'opzione (facoltativo)",
+    "idPlaceholder": "es. standard",
+    "addSection": "Aggiungi sezione",
+    "addRow": "Aggiungi opzione",
+    "removeSection": "Rimuovi sezione",
+    "removeRow": "Rimuovi opzione",
+    "buttons": "Pulsanti",
+    "buttonLabel": "Etichetta del pulsante",
+    "buttonPlaceholder": "es. Traccia ordine",
+    "buttonId": "Id del pulsante (facoltativo)",
+    "addButton": "Aggiungi pulsante",
+    "removeButton": "Rimuovi pulsante",
+    "errors": {
+      "title": "Correggi prima di salvare:",
+      "interactiveTitleTooLong": "Il titolo è limitato a {{max}} caratteri per questo tipo di modello.",
+      "interactiveFooterTooLong": "Il piè di pagina è limitato a {{max}} caratteri per questo tipo di modello.",
+      "listNeedsButtonText": "Un modello elenco richiede l'etichetta del pulsante che lo apre.",
+      "listNeedsSection": "Un modello elenco richiede almeno una sezione.",
+      "listSectionNeedsRow": "Ogni sezione richiede almeno un'opzione.",
+      "listRowNeedsTitle": "Ogni opzione richiede un'etichetta.",
+      "listSectionNeedsTitle": "Con più di una sezione, ogni sezione richiede un titolo.",
+      "listTooManyRows": "Un elenco mostra al massimo {{max}} opzioni in totale.",
+      "buttonsNeedsButton": "Un modello pulsanti richiede almeno un pulsante.",
+      "buttonsTooMany": "Un messaggio mostra al massimo {{max}} pulsanti.",
+      "buttonNeedsBody": "Ogni pulsante richiede un'etichetta."
+    }
   },
   "apiKeys": {
     "title": "Chiavi API",

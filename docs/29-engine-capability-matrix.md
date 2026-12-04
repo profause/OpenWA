@@ -3,7 +3,7 @@
 Three-way comparison of every capability: the **Baileys library** (`@whiskeysockets/baileys`
 7.0.0-rc14), the **whatsapp-web.js library** (1.34.8), and what **OpenWA actually exposes** through
 its adapter layer and REST API — including which "supported" cells only work because OpenWA patches
-the installed library. Coverage is total: all 116 `IWhatsAppEngine` methods (29.4), **all 152
+the installed library. Coverage is total: all 118 `IWhatsAppEngine` methods (29.4), **all 152
 Baileys + 81 whatsapp-web.js library methods** (29.5), all 34 + 31 library events (29.5.4), and all
 14 install-time patches (29.3). If it exists upstream or in OpenWA, it has a row here.
 
@@ -29,7 +29,7 @@ Statuses used in the tables:
 
 Two complementary views:
 
-- **29.4, the OpenWA contract view.** Rows are the 116 `IWhatsAppEngine` methods; use it to see
+- **29.4, the OpenWA contract view.** Rows are the 118 `IWhatsAppEngine` methods; use it to see
   what a REST caller gets per engine. Source of truth: `src/engine/engine-capability-matrix.ts`
   (per-cell `evidence` strings cite the exact library `file:symbol` inspected).
 - **29.5 — the full engine inventory.** Rows are **every method the installed libraries expose**,
@@ -41,14 +41,14 @@ Two complementary views:
 ## 29.2 Adapter architecture
 
 OpenWA never calls a WhatsApp library directly from a controller. Every session owns one engine
-instance behind the neutral `IWhatsAppEngine` interface (116 methods +
+instance behind the neutral `IWhatsAppEngine` interface (118 methods +
 `EngineEventCallbacks`), and all modules go through it:
 
 ```mermaid
 flowchart LR
     subgraph OpenWA["OpenWA"]
         API["REST API controllers"] --> SVC["Modules / services"]
-        SVC --> IF["IWhatsAppEngine - 116 methods"]
+        SVC --> IF["IWhatsAppEngine - 118 methods"]
         IF --> WA["WhatsAppWebJsAdapter"]
         IF --> BA["BaileysAdapter"]
         SVC --> STORE["OpenWA-side stores"]
@@ -225,7 +225,7 @@ opens `if (!channel) return false;` before its try, so its `false` conflates _ch
 _WhatsApp refused_, and the adapter answers 403 for both. That distinction is ours to make in our own
 adapter and involves no library change.
 
-## 29.4 Full capability matrix: the OpenWA contract view (116 methods)
+## 29.4 Full capability matrix: the OpenWA contract view (118 methods)
 
 Legend recap: **✅** supported · **✅🔧ⁿ** supported via OpenWA patch `🔧ⁿ` (29.3) ·
 **❌ gap** adapter-gap · **❌ lib** library-limitation. Column headers carry the engine-wide
@@ -273,6 +273,8 @@ can stop reaching the gateway until the session is restarted.
 | `sendContactMessage`  | ✅                  | ✅           | ✅              |
 | `sendLocationMessage` | ✅                  | ✅           | ✅              |
 | `sendPollMessage`     | ✅                  | ✅           | ✅              |
+| `sendListMessage`     | ❌ gap              | ✅           | ⚠️ wwjs only    |
+| `sendButtonsMessage`  | ❌ gap              | ✅           | ⚠️ wwjs only    |
 | `sendProduct`         | ✅                  | ❌ lib       | ⚠️ baileys only |
 | `sendCatalog`         | ❌ lib              | ❌ lib       | ❌ not exposed  |
 | `replyToMessage`      | ✅                  | ✅           | ✅              |
@@ -429,10 +431,10 @@ answers 501.
 | `rejectCall`          | ✅                  | ❌ lib       | ⚠️ baileys only |
 | `createCallLink`      | ✅                  | ✅           | ✅              |
 
-**Totals:** 116 methods → 232 adapter cells: **203 ✅, 29 ❌** (2 adapter-gaps, 27
-library-limitations, 0 uncertain) across 28 methods. From the REST caller's side: **90** methods
+**Totals:** 118 methods → 236 adapter cells: **205 ✅, 31 ❌** (4 adapter-gaps, 27
+library-limitations, 0 uncertain) across 30 methods. From the REST caller's side: **90** methods
 work on any engine (88 fully supported + 2 store-backed status reads), **15** are Baileys-only,
-**10** are wwjs-only (the 2 store-backed rows excluded); `sendCatalog`, unavailable on both engines,
+**12** are wwjs-only (the 2 store-backed rows excluded); `sendCatalog`, unavailable on both engines,
 is not exposed. Four of the 90 (`probeLiveness`, `getPhoneNumber`, `getPushName`, `checkNumberExists`) are ⚙️
 internal and have no route.
 
@@ -873,16 +875,18 @@ OpenWA consumes events by normalizing them into `EngineEventCallbacks`; anything
 | `group_leave`               | ✅           |     | `group_update`         | ✅                                                                              |
 | `group_membership_request`  | ✅           |     |                        |                                                                                 |
 
-## 29.6 The 29 not-available cells in detail
+## 29.6 The 31 not-available cells in detail
 
 Every ❌ in 29.4, with the exact library symbol inspected (full evidence strings:
 `engine-capability-matrix.ts`). All of these throw `EngineNotSupportedError` → HTTP 501 at the
 adapter boundary — none silently stubs.
 
-### 29.6.1 Baileys adapter (13 cells)
+### 29.6.1 Baileys adapter (15 cells)
 
 | Method                  | Cause | What's missing (evidence)                                                                                                                                                                                                                                                                                                                         |
 | ----------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sendListMessage`       | gap   | `AnyMessageContent` (`Types/Message.d.ts`) already models list content (`{text, title, footer, buttonText, sections}` with each row as `{rowId or id, title, description}`), so only the OpenWA Baileys wiring is missing — `adapters/baileys.adapter.ts` `sendListMessage` throws `EngineNotSupportedError` today.                               |
+| `sendButtonsMessage`    | gap   | `AnyMessageContent` (`Types/Message.d.ts`) already models reply buttons (`{text, footer, buttons:[{buttonId, buttonText:{displayText}, type}]}`), so only the OpenWA Baileys wiring is missing — `adapters/baileys.adapter.ts` `sendButtonsMessage` throws `EngineNotSupportedError` today.                                                       |
 | `getChannelMessages`    | gap   | `sock.newsletterFetchMessages(jid,count,since,after)` (`Socket/newsletter.d.ts`) returns the raw `BinaryNode` of `<message_updates>` (`newsletter.js`); the fetch is one line, but no library parser maps `BinaryNode`→`ChannelMessage`, and a hand-written walk can't be verified without a live session. The one remaining Baileys adapter-gap. |
 | `getSubscribedChannels` | lib   | No enumerate-subscribed-newsletters query; 18 of the 19 `Socket/newsletter.d.ts` members address a single newsletter by jid/invite key (the 19th creates one). The `newsletter` event surfaces jids only incrementally.                                                                                                                           |
 | `getLabels`             | lib   | No label read symbol anywhere in `lib/**/*.d.ts`; `Types/Label.d.ts` is types-only, `chats.d.ts` exposes writes only. Labels arrive only via app-state sync (`messaging-history.set`) — a cache hack, not a getter.                                                                                                                               |
@@ -1352,15 +1356,15 @@ adapter boundary — none silently stubs.
 Recomputed from `engine-capability-matrix.ts`, `upstream-surface.snapshot.json`, and a scan of the
 adapter sources — re-derive the same way when anything changes:
 
-- **116** interface methods → **232** adapter cells: **203 ✅** / **29 ❌** (2 adapter-gaps, 27
-  library-limitations, 0 uncertain), spanning **28** methods.
-- Of the 203 ✅ cells, **9 wwjs cells carry an explicit patch dependency** (4 × 🔧² status send,
+- **118** interface methods → **236** adapter cells: **205 ✅** / **31 ❌** (4 adapter-gaps, 27
+  library-limitations, 0 uncertain), spanning **30** methods.
+- Of the 205 ✅ cells, **9 wwjs cells carry an explicit patch dependency** (4 × 🔧² status send,
   1 × 🔧³ channel link preview, 1 × 🔧⁴ ready-sync, 3 × 🔧⁷ participant arity) and one baileys cell
   does (1 × 🔧⁶ newsletter-create parse); the whole wwjs column additionally
   depends on 🔧¹, the whole Baileys column on 🔧⁵ — so every row rests on a patch on each side,
   even though no row carries a row-level mark on both.
 - REST caller's view: **90** engine-neutral (88 + 2 store-backed status reads), **15** Baileys-only,
-  **10** wwjs-only; `sendCatalog` (unavailable on both engines) is not exposed; four of the 90
+  **12** wwjs-only; `sendCatalog` (unavailable on both engines) is not exposed; four of the 90
   (`probeLiveness`, `getPhoneNumber`, `getPushName`, `checkNumberExists`) are ⚙️ internal and have no route.
 - Full engine inventory (29.5), split by the exposure legend rather than lumped: Baileys **152**
   socket methods — 50 wired into interface methods, 5 internal wiring, 29 plumbing, **68 ❌ not

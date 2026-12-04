@@ -255,6 +255,10 @@ function ChatComposer({
   // Session templates power `/hola`-style shortcuts in the composer (Templates page is the editor).
   const templatesQuery = useTemplatesQuery(selectedSessionId, canWrite && !!selectedSessionId);
   const templates = useMemo(() => templatesQuery.data ?? [], [templatesQuery.data]);
+  // The composer inserts plain text; a list/buttons template builds its interactive message in the gateway from
+  // the stored template, so inserting its text here would send a different message than the template says. The
+  // slash picker therefore offers text templates only, and undefined is a gateway that predates the other types.
+  const textTemplates = useMemo(() => templates.filter(template => (template.type ?? 'text') === 'text'), [templates]);
   const templatesLoading = templatesQuery.isLoading && templates.length === 0;
   const templatesFailed = templatesQuery.isError && templates.length === 0;
   // A slash draft the picker was not closed for. Send acts on it wherever focus is, as a press on the Send button
@@ -264,9 +268,9 @@ function ChatComposer({
   const slashFound = useMemo(
     () =>
       slashActive && !templatesLoading && !templatesFailed
-        ? filterTemplatesBySlash(templates, slashDraftFilter(messageInput), SLASH_ROWS + 1)
+        ? filterTemplatesBySlash(textTemplates, slashDraftFilter(messageInput), SLASH_ROWS + 1)
         : [],
-    [slashActive, templatesLoading, templatesFailed, templates, messageInput],
+    [slashActive, templatesLoading, templatesFailed, textTemplates, messageInput],
   );
   const slashMatches = slashFound.slice(0, SLASH_ROWS);
   const slashIndex = slashMatches.length === 0 ? -1 : Math.min(slashHighlight, slashMatches.length - 1);
@@ -279,7 +283,7 @@ function ChatComposer({
     setSlashClosedFor(closed => (closed === messageInput ? closed : null));
   }, [messageInput]);
   // The session's templates as the field holds them, and every placeholder they write.
-  const templateTexts = useMemo(() => templates.map(insertedText), [templates]);
+  const templateTexts = useMemo(() => textTemplates.map(insertedText), [textTemplates]);
   const templateTokens = useMemo(() => new Set(templateTexts.flatMap(placeholderTokens)), [templateTexts]);
   // A template's placeholder is still in the text that would go out, and the composer says so. Audio carries no
   // text. Read from the draft, not remembered from the insert, so the draft of a room closed and opened again, or

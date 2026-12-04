@@ -803,7 +803,55 @@
       "deleteFailed": "Échec de la suppression du template : {{message}}",
       "copied": "Nom du template copié"
     },
-    "sessionSelect": "Session"
+    "sessionSelect": "Session",
+    "type": "Type",
+    "types": {
+      "text": "Texte",
+      "list": "Liste",
+      "buttons": "Boutons"
+    },
+    "typeHints": {
+      "text": "Un message texte simple.",
+      "list": "Un bouton ouvre une liste d'options.",
+      "buttons": "Jusqu’à trois boutons de réponse."
+    },
+    "titleField": "Titre",
+    "titlePlaceholder": "Titre facultatif au-dessus du message",
+    "listButton": "Libellé du bouton de la liste",
+    "listButtonPlaceholder": "ex. : Choisir une option",
+    "sections": "Sections",
+    "sectionTitle": "Titre de la section",
+    "sectionTitlePlaceholder": "ex. : Livraison",
+    "rowTitle": "Libellé de l'option",
+    "rowTitlePlaceholder": "ex. : Standard",
+    "rowDescription": "Description de l'option",
+    "rowDescriptionPlaceholder": "ex. : Livré en 3 à 5 jours",
+    "rowId": "Identifiant de l'option (facultatif)",
+    "idPlaceholder": "ex. : standard",
+    "addSection": "Ajouter une section",
+    "addRow": "Ajouter une option",
+    "removeSection": "Supprimer la section",
+    "removeRow": "Supprimer l'option",
+    "buttons": "Boutons",
+    "buttonLabel": "Libellé du bouton",
+    "buttonPlaceholder": "ex. : Suivre la commande",
+    "buttonId": "Identifiant du bouton (facultatif)",
+    "addButton": "Ajouter un bouton",
+    "removeButton": "Supprimer le bouton",
+    "errors": {
+      "title": "Corrigez ceci avant d'enregistrer :",
+      "interactiveTitleTooLong": "Le titre est limité à {{max}} caractères pour ce type de modèle.",
+      "interactiveFooterTooLong": "Le pied de page est limité à {{max}} caractères pour ce type de modèle.",
+      "listNeedsButtonText": "Un modèle de liste a besoin du libellé du bouton qui l'ouvre.",
+      "listNeedsSection": "Un modèle de liste a besoin d'au moins une section.",
+      "listSectionNeedsRow": "Chaque section a besoin d'au moins une option.",
+      "listRowNeedsTitle": "Chaque option a besoin d'un libellé.",
+      "listSectionNeedsTitle": "Avec plusieurs sections, chaque section a besoin d'un titre.",
+      "listTooManyRows": "Une liste affiche au plus {{max}} options au total.",
+      "buttonsNeedsButton": "Un modèle de boutons a besoin d'au moins un bouton.",
+      "buttonsTooMany": "Un message affiche au plus {{max}} boutons.",
+      "buttonNeedsBody": "Chaque bouton a besoin d'un libellé."
+    }
   },
   "apiKeys": {
     "title": "Clés API",

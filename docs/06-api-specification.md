@@ -2058,7 +2058,7 @@ quoted id that does not belong to the target chat, with `404`.
 
 #### POST /api/sessions/:sessionId/messages/send-template
 
-Render a stored text template (header/body/footer joined by blank lines, `{{vars}}` substituted) and send it as text.
+Render a stored template and send it. A `text` template renders its header/body/footer joined by blank lines; a `list` template renders every text field (title, body, footer, button label, section titles, row titles and descriptions) and sends a WhatsApp List message; a `buttons` template renders the title/body/footer and each button label and sends a WhatsApp reply-buttons message.
 
 **Auth:** API key (OPERATOR)
 
@@ -2093,9 +2093,9 @@ Render a stored text template (header/body/footer joined by blank lines, `{{vars
 { "messageId": "true_628123456789@c.us_3EB0ABCD", "timestamp": 1719312000 }
 ```
 
-Delegates to the send-text path after rendering.
+A `text` template delegates to the send-text path after rendering. A `list` or `buttons` template is sent through the engine's interactive send: on whatsapp-web.js that is `Client.sendMessage` with a `List` or `Buttons`; on Baileys both answer `501` (the adapter does not wire interactive sends yet). `mentions` and `linkPreview` have no meaning on an interactive message and are rejected with `400` rather than silently dropped.
 
-**Errors:** `400` unknown body field, validation failure, neither `templateId` nor `templateName` given, a template that renders to an empty text, or session not active · `401` missing/invalid API key · `403` key role below OPERATOR · `404` session or template not found · `500` engine error · `409` conflict or engine not ready (retryable) · `422` the `Idempotency-Key` was already used for a different request (see [Idempotent sends](#idempotent-sends)) · `503` Baileys recipient lookup failed or timed out before the operation was sent, or WhatsApp rate-limited the send (code 429: nothing was sent, the `Idempotency-Key` is freed) or timed out a query it awaits (code 408: the outcome is not proven, the key stays taken), or the connection closed before the message was written (nothing was sent, the `Idempotency-Key` is freed)
+**Errors:** `400` unknown body field, validation failure, neither `templateId` nor `templateName` given, a template that renders to an empty text, list row/label or button label, `mentions`/`linkPreview` sent with a `list` or `buttons` template, a `list`/`buttons` template stored without its interactive fields, or session not active · `401` missing/invalid API key · `403` key role below OPERATOR · `404` session or template not found · `501` a `list` or `buttons` template on an engine that does not send interactive messages (Baileys) · `500` engine error · `409` conflict or engine not ready (retryable) · `422` the `Idempotency-Key` was already used for a different request (see [Idempotent sends](#idempotent-sends)) · `503` Baileys recipient lookup failed or timed out before the operation was sent, or WhatsApp rate-limited the send (code 429: nothing was sent, the `Idempotency-Key` is freed) or timed out a query it awaits (code 408: the outcome is not proven, the key stays taken), or the connection closed before the message was written (nothing was sent, the `Idempotency-Key` is freed)
 
 #### POST /api/sessions/:sessionId/messages/send-image
 
@@ -3757,7 +3757,7 @@ Reject pending join requests. Same body, response shape, batch-guard contract an
 
 ### 6.4.5 Message Templates
 
-Reusable message templates scoped to a session, with `{{variable}}` placeholders rendered at send time. All routes are nested under `/api/sessions/:sessionId/templates` and require an **OPERATOR** key. The `sessionId` is stored on the template; only `POST` checks that the session exists, the other handlers do not validate it.
+Reusable message templates scoped to a session, with `{{variable}}` placeholders rendered at send time. A template is `text` (the default, sent as a plain text message), `list` (a WhatsApp List message: a button opening titled sections of selectable rows) or `buttons` (a WhatsApp reply-buttons message: up to three buttons under a title/body/footer). The two interactive types are whatsapp-web.js only. All routes are nested under `/api/sessions/:sessionId/templates` and require an **OPERATOR** key. The `sessionId` is stored on the template; only `POST` checks that the session exists, the other handlers do not validate it.
 
 #### GET /api/sessions/:sessionId/templates
 
@@ -3781,9 +3781,13 @@ Bare `Template[]` array (no pagination, no envelope). Ordered by `createdAt` DES
     "id": "f1c2a3b4-5d6e-7f80-9a1b-2c3d4e5f6071",
     "sessionId": "9b1c0e2a-3d4f-5a6b-7c8d-9e0f1a2b3c4d",
     "name": "order-confirmation",
+    "type": "text",
     "body": "Hi {{customer}}, your order {{orderId}} has shipped.",
     "header": "OpenWA Store",
     "footer": "Reply STOP to unsubscribe.",
+    "buttonText": null,
+    "sections": null,
+    "buttons": null,
     "createdAt": "2026-06-25T10:15:00.000Z",
     "updatedAt": "2026-06-25T10:15:00.000Z"
   }
@@ -3814,9 +3818,13 @@ Raw `Template` entity (no envelope).
   "id": "f1c2a3b4-5d6e-7f80-9a1b-2c3d4e5f6071",
   "sessionId": "9b1c0e2a-3d4f-5a6b-7c8d-9e0f1a2b3c4d",
   "name": "order-confirmation",
+  "type": "text",
   "body": "Hi {{customer}}, your order {{orderId}} has shipped.",
   "header": "OpenWA Store",
   "footer": "Reply STOP to unsubscribe.",
+  "buttonText": null,
+  "sections": null,
+  "buttons": null,
   "createdAt": "2026-06-25T10:15:00.000Z",
   "updatedAt": "2026-06-25T10:15:00.000Z"
 }
@@ -3838,12 +3846,26 @@ Create a message template for the session (with `{{variable}}` placeholders in t
 
 **Request body** — `CreateTemplateDto`
 
-| Field  | Type   | Required | Constraints               | Description                                                                                          |
-| ------ | ------ | -------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
-| name   | string | yes      | non-empty, max 100 chars  | Unique template name within the session (DB unique index on `[sessionId, name]`). Duplicate → `409`. |
-| body   | string | yes      | non-empty, max 4096 chars | Template body containing `{{variable}}` placeholders rendered at send time.                          |
-| header | string | no       | max 1024 chars            | Optional header text; coerced to `null` when omitted. Prepended to rendered body.                    |
-| footer | string | no       | max 1024 chars            | Optional footer text; coerced to `null` when omitted. Appended to rendered body.                     |
+| Field      | Type     | Required      | Constraints                                       | Description                                                                                              |
+| ---------- | -------- | ------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| name       | string   | yes           | non-empty, max 100 chars                          | Unique template name within the session (DB unique index on `[sessionId, name]`). Duplicate → `409`.     |
+| type       | string   | no            | `text` \| `list` \| `buttons`; defaults to `text` | What the template renders to. `list` requires `buttonText` and `sections`; `buttons` requires `buttons`. |
+| body       | string   | yes           | non-empty, max 4096 chars                         | Template body containing `{{variable}}` placeholders rendered at send time.                              |
+| header     | string   | no            | max 1024 chars (max 60 for `list`)                | Optional header text; coerced to `null` when omitted. Prepended to rendered body; the list title.        |
+| footer     | string   | no            | max 1024 chars (max 60 for `list`)                | Optional footer text; coerced to `null` when omitted. Appended to rendered body.                         |
+| buttonText | string   | for `list`    | non-empty, max 20 chars                           | Label of the button that opens the list. Rejected on a `text` template.                                  |
+| sections   | object[] | for `list`    | 1–10 sections, ≤10 rows in total                  | Titled sections of rows: `{ title?, rows: [{ id?, title, description? }] }`. See the limits below.       |
+| buttons    | object[] | for `buttons` | 1–3 buttons                                       | Reply buttons: `{ id?, body }`. See the limits below.                                                    |
+
+`list` field limits: section `title` and row `title` max 24 chars, row `description` max 72, row `id`
+max 200; a list with more than one section must title every section (whatsapp-web.js throws `[LT05]`
+otherwise).
+
+`buttons` field limits: button `body` (its label) max 20 chars, `id` max 200, 1–3 buttons per message
+(whatsapp-web.js keeps only the first three and throws `[BT01]` with none).
+
+Both interactive types limit `header` (the message title) and `footer` to 60 chars. Text, section
+titles, row titles/descriptions and button labels all render `{{variables}}`.
 
 ```json
 {
@@ -3851,6 +3873,44 @@ Create a message template for the session (with `{{variable}}` placeholders in t
   "body": "Hi {{customer}}, your order {{orderId}} has shipped.",
   "header": "OpenWA Store",
   "footer": "Reply STOP to unsubscribe."
+}
+```
+
+A `list` template instead:
+
+```json
+{
+  "name": "delivery-options",
+  "type": "list",
+  "body": "Hi {{customer}}, how would you like {{orderId}} delivered?",
+  "header": "Delivery",
+  "footer": "Reply with an option",
+  "buttonText": "Choose",
+  "sections": [
+    {
+      "title": "Speed",
+      "rows": [
+        { "id": "standard", "title": "Standard", "description": "3-5 days" },
+        { "id": "express", "title": "Express", "description": "Next day" }
+      ]
+    }
+  ]
+}
+```
+
+A `buttons` template instead:
+
+```json
+{
+  "name": "order-actions",
+  "type": "buttons",
+  "body": "Hi {{customer}}, what would you like to do with order {{orderId}}?",
+  "header": "Order {{orderId}}",
+  "footer": "Pick one",
+  "buttons": [
+    { "id": "track", "body": "Track order" },
+    { "id": "help", "body": "Talk to us" }
+  ]
 }
 ```
 
@@ -3863,9 +3923,13 @@ Returns the saved `Template` entity raw (no envelope). The lazy `session` relati
   "id": "f1c2a3b4-5d6e-7f80-9a1b-2c3d4e5f6071",
   "sessionId": "9b1c0e2a-3d4f-5a6b-7c8d-9e0f1a2b3c4d",
   "name": "order-confirmation",
+  "type": "text",
   "body": "Hi {{customer}}, your order {{orderId}} has shipped.",
   "header": "OpenWA Store",
   "footer": "Reply STOP to unsubscribe.",
+  "buttonText": null,
+  "sections": null,
+  "buttons": null,
   "createdAt": "2026-06-25T10:15:00.000Z",
   "updatedAt": "2026-06-25T10:15:00.000Z"
 }
@@ -3875,7 +3939,7 @@ Returns the saved `Template` entity raw (no envelope). The lazy `session` relati
 
 #### PUT /api/sessions/:sessionId/templates/:id
 
-Update a template's name/body/header/footer (partial; only provided fields change).
+Update a template's name/type/body/header/footer/buttonText/sections/buttons (partial; only provided fields change).
 
 **Auth:** API key (OPERATOR)
 
@@ -3888,12 +3952,16 @@ Update a template's name/body/header/footer (partial; only provided fields chang
 
 **Request body** — `UpdateTemplateDto`
 
-| Field  | Type   | Required | Constraints                           | Description                                                                                                                                                                                                                                                                                                         |
-| ------ | ------ | -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| name   | string | no       | if present: non-empty, max 100 chars  | Applied only when not `undefined`; explicit `null` → `400`. Duplicate name → `409`.                                                                                                                                                                                                                                 |
-| body   | string | no       | if present: non-empty, max 4096 chars | Applied only when not `undefined`; explicit `null` → `400`.                                                                                                                                                                                                                                                         |
-| header | string | no       | if present: max 1024 chars            | Applied only when not `undefined`. Explicit `null` is accepted and **clears** the stored header (`200`); omit the key to leave it unchanged. The published schema types this field as a non-nullable `string`, so a generated or typed SDK client sends `""` instead, which the renderer skips exactly like `null`. |
-| footer | string | no       | if present: max 1024 chars            | Applied only when not `undefined`. Explicit `null` is accepted and **clears** the stored footer (`200`); omit the key to leave it unchanged. The published schema types this field as a non-nullable `string`, so a generated or typed SDK client sends `""` instead, which the renderer skips exactly like `null`. |
+| Field      | Type     | Required | Constraints                                  | Description                                                                                                                                                                                                                                                                                                                          |
+| ---------- | -------- | -------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| name       | string   | no       | if present: non-empty, max 100 chars         | Applied only when not `undefined`; explicit `null` → `400`. Duplicate name → `409`.                                                                                                                                                                                                                                                  |
+| body       | string   | no       | if present: non-empty, max 4096 chars        | Applied only when not `undefined`; explicit `null` → `400`.                                                                                                                                                                                                                                                                          |
+| header     | string   | no       | if present: max 1024 chars                   | Applied only when not `undefined`. Explicit `null` is accepted and **clears** the stored header (`200`); omit the key to leave it unchanged. The published schema types this field as a non-nullable `string`, so a generated or typed SDK client sends `""` instead, which the renderer skips exactly like `null`.                  |
+| footer     | string   | no       | if present: max 1024 chars                   | Applied only when not `undefined`. Explicit `null` is accepted and **clears** the stored footer (`200`); omit the key to leave it unchanged. The published schema types this field as a non-nullable `string`, so a generated or typed SDK client sends `""` instead, which the renderer skips exactly like `null`.                  |
+| type       | string   | no       | `text` \| `list` \| `buttons`                | Applied only when not `undefined`. Switching type clears the fields the new type cannot use (`buttonText`/`sections` for anything but `list`, `buttons` for anything but `buttons`); switching to `list` requires `buttonText`+`sections`, to `buttons` requires `buttons`, and a `text` template that supplies any of them → `400`. |
+| buttonText | string   | no       | if present: non-empty, max 20 chars          | Required for a `list` template; rejected on a `text` template.                                                                                                                                                                                                                                                                       |
+| sections   | object[] | no       | if present: 1–10 sections, ≤10 rows in total | Required for a `list` template; rejected on a `text` template. Same shape and per-field limits as `CreateTemplateDto`.                                                                                                                                                                                                               |
+| buttons    | object[] | no       | if present: 1–3 buttons                      | Required for a `buttons` template; rejected on `text` and `list` templates. Same shape and per-field limits as `CreateTemplateDto`.                                                                                                                                                                                                  |
 
 ```json
 {
@@ -3911,9 +3979,13 @@ Loads via lookup (`404` if missing), patches the provided fields, saves, and ret
   "id": "f1c2a3b4-5d6e-7f80-9a1b-2c3d4e5f6071",
   "sessionId": "9b1c0e2a-3d4f-5a6b-7c8d-9e0f1a2b3c4d",
   "name": "order-confirmation",
+  "type": "text",
   "body": "Hi {{customer}}, your order {{orderId}} is out for delivery.",
   "header": "OpenWA Store",
   "footer": "Thanks for shopping with us.",
+  "buttonText": null,
+  "sections": null,
+  "buttons": null,
   "createdAt": "2026-06-25T10:15:00.000Z",
   "updatedAt": "2026-06-25T11:02:00.000Z"
 }
@@ -6321,7 +6393,7 @@ Replace all Data DB rows with the supplied export. **Destructive and transaction
 
 `warnings` are per-row import failures — they force a **rollback** and `imported:false`. On PostgreSQL the import stops at the first row the database rejects, so `warnings` holds that one failure; SQLite lists every rejected row. `notices` are non-fatal operator messages (orphan-engine reconciliation detail, sessions restored as disconnected, a failed plugin binding re-sync) and never roll anything back. `restartRequired` is `true` from any of four causes: engines left pointing at sessions the restore removed (`force`), an orphan teardown that failed, sessions running on another node, which this request has no channel to stop, or plugin instance bindings that could not be re-synced after the commit. `orphanedEngines` lists the orphaned session ids the restored data no longer contains; `stoppedOrphanEngines`/`failedOrphanEngines` report how `stopOrphans` went.
 
-**Orphan-engine pre-flight.** An archive with no rows in any table never reaches it: it is refused first with `200`, `imported:false` and the warning `Backup contained no rows to restore; refused to replace existing data. Check the file.`, so no `409` is raised, no engine is stopped and no transaction opens, whatever `force` or `stopOrphans` say. An archive holding a row the import would refuse (an unsafe session id or name, or a session id of more than 128 characters, which no session route takes, malformed webhook events or filters, malformed automation-rule conditions, two templates of one session whose names match once NUL characters are dropped, or JSON text that does not parse in a session `config`, webhook `headers`, plugin instance `config`, conversation mapping `metadata` or message batch `messages`/`options`/`progress`/`results`, which every later read of the row would fail on) is refused the same way, with each such row named in `warnings`. For any other archive, before the transaction opens, any session whose id is absent from `tables.sessions` and that has a running or starting engine on this node, or is waiting to relaunch after a failed reconnect, is an orphan (the replace would delete its DB row, leaving an unstoppable engine writing into freshly restored tables). Default behaviour is to refuse with `409` listing those ids; `stopOrphans: true` stops them in-request and proceeds (a session with no engine yet has its start aborted or its pending relaunch cancelled, and is named in `notices` rather than `stoppedOrphanEngines`); `force: true` proceeds and leaves them running until restart.
+**Orphan-engine pre-flight.** An archive with no rows in any table never reaches it: it is refused first with `200`, `imported:false` and the warning `Backup contained no rows to restore; refused to replace existing data. Check the file.`, so no `409` is raised, no engine is stopped and no transaction opens, whatever `force` or `stopOrphans` say. An archive holding a row the import would refuse (an unsafe session id or name, or a session id of more than 128 characters, which no session route takes, malformed webhook events or filters, malformed automation-rule conditions, two templates of one session whose names match once NUL characters are dropped, or JSON text that does not parse in a session `config`, webhook `headers`, plugin instance `config`, conversation mapping `metadata`, template `sections`/`buttons` or message batch `messages`/`options`/`progress`/`results`, which every later read of the row would fail on) is refused the same way, with each such row named in `warnings`. For any other archive, before the transaction opens, any session whose id is absent from `tables.sessions` and that has a running or starting engine on this node, or is waiting to relaunch after a failed reconnect, is an orphan (the replace would delete its DB row, leaving an unstoppable engine writing into freshly restored tables). Default behaviour is to refuse with `409` listing those ids; `stopOrphans: true` stops them in-request and proceeds (a session with no engine yet has its start aborted or its pending relaunch cancelled, and is named in `notices` rather than `stoppedOrphanEngines`); `force: true` proceeds and leaves them running until restart.
 
 Because that pre-flight runs _before_ the transaction, its teardown is not covered by the rollback. A response with `imported:false` therefore still reports the engines it really stopped, and `restartRequired` on that path means only that a teardown **failed** — a cleanly stopped orphan leaves its session row intact (restart it with `POST /sessions/{sessionId}/start`), and an engine `force` left running was never orphaned after all, since the data that would have orphaned it was not replaced.
 

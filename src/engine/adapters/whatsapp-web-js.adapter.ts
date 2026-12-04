@@ -16,6 +16,8 @@ import {
   ParticipantOperationResult,
   LocationInput,
   PollInput,
+  ListInput,
+  ButtonsInput,
   ContactCard,
   MessageReaction,
   MessageReceipts,
@@ -621,6 +623,14 @@ export class WhatsAppWebJsAdapter implements IWhatsAppEngine {
 
   sendPollMessage(chatId: string, poll: PollInput): Promise<MessageResult> {
     return this.messaging.sendPollMessage(chatId, poll);
+  }
+
+  sendListMessage(chatId: string, list: ListInput): Promise<MessageResult> {
+    return this.messaging.sendListMessage(chatId, list);
+  }
+
+  sendButtonsMessage(chatId: string, buttons: ButtonsInput): Promise<MessageResult> {
+    return this.messaging.sendButtonsMessage(chatId, buttons);
   }
 
   replyToMessage(chatId: string, quotedMsgId: string, text: string, mentions?: string[]): Promise<MessageResult> {

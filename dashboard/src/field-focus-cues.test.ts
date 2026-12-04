@@ -127,6 +127,7 @@ const FOCUS_CUES: [string, string[]][] = [
       '.templates-page .template-form input:focus',
       '.templates-page .template-form textarea:focus',
       '.templates-page .placeholder-list input:focus',
+      '.templates-page .template-type-toggle button:focus-visible',
     ],
   ],
   [

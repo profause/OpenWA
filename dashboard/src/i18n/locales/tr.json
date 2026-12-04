@@ -797,7 +797,55 @@
       "deleteFailed": "Şablon silinemedi: {{message}}",
       "copied": "Şablon adı kopyalandı"
     },
-    "sessionSelect": "Oturum"
+    "sessionSelect": "Oturum",
+    "type": "Tür",
+    "types": {
+      "text": "Metin",
+      "list": "Liste",
+      "buttons": "Düğmeler"
+    },
+    "typeHints": {
+      "text": "Düz bir metin mesajı.",
+      "list": "Bir düğme seçenek listesini açar.",
+      "buttons": "En fazla üç yanıt düğmesi."
+    },
+    "titleField": "Başlık",
+    "titlePlaceholder": "Mesajın üstünde isteğe bağlı başlık",
+    "listButton": "Liste düğmesi etiketi",
+    "listButtonPlaceholder": "örn. Bir seçenek seçin",
+    "sections": "Bölümler",
+    "sectionTitle": "Bölüm başlığı",
+    "sectionTitlePlaceholder": "örn. Teslimat",
+    "rowTitle": "Seçenek etiketi",
+    "rowTitlePlaceholder": "örn. Standart",
+    "rowDescription": "Seçenek açıklaması",
+    "rowDescriptionPlaceholder": "örn. 3-5 günde ulaşır",
+    "rowId": "Seçenek kimliği (isteğe bağlı)",
+    "idPlaceholder": "örn. standart",
+    "addSection": "Bölüm ekle",
+    "addRow": "Seçenek ekle",
+    "removeSection": "Bölümü kaldır",
+    "removeRow": "Seçeneği kaldır",
+    "buttons": "Düğmeler",
+    "buttonLabel": "Düğme etiketi",
+    "buttonPlaceholder": "örn. Siparişi izle",
+    "buttonId": "Düğme kimliği (isteğe bağlı)",
+    "addButton": "Düğme ekle",
+    "removeButton": "Düğmeyi kaldır",
+    "errors": {
+      "title": "Kaydetmeden önce bunları düzeltin:",
+      "interactiveTitleTooLong": "Bu şablon türünde başlık {{max}} karakterle sınırlıdır.",
+      "interactiveFooterTooLong": "Bu şablon türünde alt bilgi {{max}} karakterle sınırlıdır.",
+      "listNeedsButtonText": "Bir liste şablonu, onu açan düğmenin etiketine ihtiyaç duyar.",
+      "listNeedsSection": "Bir liste şablonu en az bir bölüm gerektirir.",
+      "listSectionNeedsRow": "Her bölüm en az bir seçenek gerektirir.",
+      "listRowNeedsTitle": "Her seçenek bir etiket gerektirir.",
+      "listSectionNeedsTitle": "Birden fazla bölüm varsa her bölümün bir başlığı olmalıdır.",
+      "listTooManyRows": "Bir liste toplamda en fazla {{max}} seçenek gösterir.",
+      "buttonsNeedsButton": "Bir düğme şablonu en az bir düğme gerektirir.",
+      "buttonsTooMany": "Bir mesaj en fazla {{max}} düğme gösterir.",
+      "buttonNeedsBody": "Her düğme bir etiket gerektirir."
+    }
   },
   "apiKeys": {
     "title": "API Anahtarları",

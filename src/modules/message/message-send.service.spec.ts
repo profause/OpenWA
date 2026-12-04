@@ -14,7 +14,7 @@ import { EngineRegistry } from '../../engine/engine-registry.service';
 import type { IWhatsAppEngine } from '../../engine/interfaces/whatsapp-engine.interface';
 import { HookManager } from '../../core/hooks';
 import { TemplateService } from '../template/template.service';
-import { Template } from '../template/entities/template.entity';
+import { Template, TemplateType } from '../template/entities/template.entity';
 import { SsrfBlockedError } from '../../common/security/ssrf-guard';
 import { SendPacingService } from './send-pacing.service';
 import { PendingMessageReaperService, type PendingMessageReaperStats } from './pending-message-reaper.service';
@@ -55,6 +55,8 @@ function createMockEngine() {
     sendLocationMessage: jest.fn().mockResolvedValue(mockEngineResult),
     sendContactMessage: jest.fn().mockResolvedValue(mockEngineResult),
     sendPollMessage: jest.fn().mockResolvedValue(mockEngineResult),
+    sendListMessage: jest.fn().mockResolvedValue(mockEngineResult),
+    sendButtonsMessage: jest.fn().mockResolvedValue(mockEngineResult),
     replyToMessage: jest.fn().mockResolvedValue(mockEngineResult),
     clickButton: jest.fn().mockResolvedValue({ ...mockEngineResult, body: 'Sim' }),
     forwardMessage: jest.fn().mockResolvedValue(mockEngineResult),
@@ -838,9 +840,13 @@ describe('MessageSendService', () => {
         id: 'tpl-1',
         sessionId: 'sess-1',
         name: 'order-confirmation',
+        type: TemplateType.TEXT,
         body: 'Hi {{customer}}, your order {{orderId}} shipped.',
         header: null,
         footer: null,
+        buttonText: null,
+        sections: null,
+        buttons: null,
         createdAt: new Date(),
         updatedAt: new Date(),
         session: undefined as unknown as Template['session'],
@@ -930,6 +936,183 @@ describe('MessageSendService', () => {
       await service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1' });
 
       expect(mockEngine.sendTextMessage).toHaveBeenCalledWith('test@c.us', 'Hi there');
+    });
+
+    describe('list templates', () => {
+      const listTemplate = (overrides: Partial<Template> = {}): Template =>
+        mockTemplate({
+          name: 'delivery',
+          type: TemplateType.LIST,
+          header: 'Delivery {{orderId}}',
+          body: 'Hi {{customer}}, how should we deliver?',
+          footer: 'Pick one',
+          buttonText: 'Choose',
+          sections: [
+            {
+              title: 'Speed',
+              rows: [{ id: 'std', title: 'Standard', description: 'In {{days}} days' }, { title: 'Express' }],
+            },
+          ],
+          ...overrides,
+        });
+
+      it('renders every text field and dispatches a list, not a text message', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(listTemplate());
+
+        await service.sendTemplate('sess-1', {
+          chatId: 'test@c.us',
+          templateId: 'tpl-1',
+          vars: { customer: 'Alice', orderId: '9', days: '3' },
+        });
+
+        expect(mockEngine.sendTextMessage).not.toHaveBeenCalled();
+        expect(mockEngine.sendListMessage).toHaveBeenCalledWith('test@c.us', {
+          title: 'Delivery 9',
+          body: 'Hi Alice, how should we deliver?',
+          footer: 'Pick one',
+          buttonText: 'Choose',
+          sections: [
+            {
+              title: 'Speed',
+              rows: [{ id: 'std', title: 'Standard', description: 'In 3 days' }, { title: 'Express' }],
+            },
+          ],
+        });
+      });
+
+      it('omits an absent title and footer rather than sending empty strings', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(listTemplate({ header: null, footer: null }));
+
+        await service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1' });
+
+        const [, payload] = mockEngine.sendListMessage.mock.calls[0] as [string, Record<string, unknown>];
+        expect(payload).not.toHaveProperty('title');
+        expect(payload).not.toHaveProperty('footer');
+      });
+
+      it('records the rendered list in the persisted row', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(listTemplate());
+
+        await service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1' });
+
+        const calls = (repository.save as jest.Mock).mock.calls as [Message][];
+        const saved = calls[0][0];
+        expect(saved.type).toBe('list');
+        expect(saved.body).toBe('Hi {{customer}}, how should we deliver?');
+        const list = (saved.metadata as { list?: Record<string, unknown> } | undefined)?.list;
+        expect(list).toMatchObject({
+          buttonText: 'Choose',
+          sections: [{ title: 'Speed' }],
+        });
+      });
+
+      it.each([
+        ['mentions', { mentions: ['62811@c.us'] }, 'mentions are not supported'],
+        ['linkPreview', { linkPreview: false }, 'linkPreview is not supported'],
+      ])('refuses %s on a list template', async (_label, extra, message) => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(listTemplate());
+
+        await expect(
+          service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1', ...extra }),
+        ).rejects.toThrow(message);
+        expect(mockEngine.sendListMessage).not.toHaveBeenCalled();
+      });
+
+      it('refuses a list template stored without its button or sections', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(listTemplate({ buttonText: null, sections: null }));
+
+        await expect(service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1' })).rejects.toThrow(
+          'no buttonText or sections',
+        );
+        expect(mockEngine.sendListMessage).not.toHaveBeenCalled();
+      });
+
+      it('refuses a render that empties the body', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(listTemplate({ body: '{{empty}}' }));
+
+        await expect(
+          service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1', vars: { empty: '' } }),
+        ).rejects.toThrow('Rendered template is empty');
+        expect(mockEngine.sendListMessage).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('buttons templates', () => {
+      const buttonsTemplate = (overrides: Partial<Template> = {}): Template =>
+        mockTemplate({
+          name: 'order-actions',
+          type: TemplateType.BUTTONS,
+          header: 'Order {{orderId}}',
+          body: 'Hi {{customer}}, what next?',
+          footer: 'Pick one',
+          buttonText: null,
+          sections: null,
+          buttons: [{ id: 'track', body: 'Track {{orderId}}' }, { body: 'Talk to us' }],
+          ...overrides,
+        });
+
+      it('renders every text field and dispatches a buttons message, not a text one', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(buttonsTemplate());
+
+        await service.sendTemplate('sess-1', {
+          chatId: 'test@c.us',
+          templateId: 'tpl-1',
+          vars: { customer: 'Alice', orderId: '9' },
+        });
+
+        expect(mockEngine.sendTextMessage).not.toHaveBeenCalled();
+        expect(mockEngine.sendListMessage).not.toHaveBeenCalled();
+        expect(mockEngine.sendButtonsMessage).toHaveBeenCalledWith('test@c.us', {
+          title: 'Order 9',
+          body: 'Hi Alice, what next?',
+          footer: 'Pick one',
+          buttons: [{ id: 'track', body: 'Track 9' }, { body: 'Talk to us' }],
+        });
+      });
+
+      it('records the rendered buttons in the persisted row', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(buttonsTemplate());
+
+        await service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1' });
+
+        const calls = (repository.save as jest.Mock).mock.calls as [Message][];
+        const saved = calls[0][0];
+        expect(saved.type).toBe('buttons');
+        const buttons = (saved.metadata as { buttons?: Record<string, unknown> } | undefined)?.buttons;
+        expect(buttons).toMatchObject({
+          buttons: [{ id: 'track', body: 'Track {{orderId}}' }, { body: 'Talk to us' }],
+        });
+      });
+
+      it.each([
+        ['mentions', { mentions: ['62811@c.us'] }, 'mentions are not supported'],
+        ['linkPreview', { linkPreview: false }, 'linkPreview is not supported'],
+      ])('refuses %s on a buttons template', async (_label, extra, message) => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(buttonsTemplate());
+
+        await expect(
+          service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1', ...extra }),
+        ).rejects.toThrow(message);
+        expect(mockEngine.sendButtonsMessage).not.toHaveBeenCalled();
+      });
+
+      it('refuses a buttons template stored without buttons', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(buttonsTemplate({ buttons: null }));
+
+        await expect(service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1' })).rejects.toThrow(
+          'no buttons',
+        );
+        expect(mockEngine.sendButtonsMessage).not.toHaveBeenCalled();
+      });
+
+      it('refuses a render that empties a button label', async () => {
+        (templateService.resolve as jest.Mock).mockResolvedValue(buttonsTemplate({ buttons: [{ body: '{{label}}' }] }));
+
+        await expect(
+          service.sendTemplate('sess-1', { chatId: 'test@c.us', templateId: 'tpl-1', vars: { label: '' } }),
+        ).rejects.toThrow('button with an empty label');
+        expect(mockEngine.sendButtonsMessage).not.toHaveBeenCalled();
+      });
     });
 
     it('inherits the session linkPreview default in sendTemplate and lets the request win', async () => {

@@ -1570,6 +1570,160 @@ describe('WhatsAppWebJsAdapter.sendPollMessage', () => {
   });
 });
 
+describe('WhatsAppWebJsAdapter.sendListMessage', () => {
+  const readyAdapter = (client: unknown): WhatsAppWebJsAdapter => {
+    const adapter = new WhatsAppWebJsAdapter({ sessionId: 's', sessionDataPath: './data/sessions', puppeteer: {} });
+    (adapter as unknown as { status: EngineStatus }).status = EngineStatus.READY;
+    (adapter as unknown as { client: unknown }).client = client;
+    return adapter;
+  };
+
+  it('sends a wwebjs List with the title, button, footer and formatted sections', async () => {
+    const sendMessage = jest.fn().mockResolvedValue({ id: { _serialized: 'LIST1' }, timestamp: 1700000020 });
+    const result = await readyAdapter({ sendMessage }).sendListMessage('120363000@g.us', {
+      title: 'Delivery',
+      body: 'How would you like it?',
+      footer: 'Pick one',
+      buttonText: 'Choose',
+      sections: [
+        {
+          title: 'Speed',
+          rows: [{ id: 'std', title: 'Standard', description: '3-5 days' }, { title: 'Express' }],
+        },
+      ],
+    });
+
+    expect(result).toEqual({ id: 'LIST1', timestamp: 1700000020 });
+    const [to, list] = sendMessage.mock.calls[0] as [
+      string,
+      { title: string; description: string; buttonText: string; footer: string; sections: unknown[] },
+    ];
+    expect(to).toBe('120363000@g.us');
+    expect(list.title).toBe('Delivery');
+    expect(list.description).toBe('How would you like it?');
+    expect(list.buttonText).toBe('Choose');
+    expect(list.footer).toBe('Pick one');
+    // List._format maps `id` to `rowId` and generates one when absent.
+    expect(list.sections[0]).toMatchObject({
+      title: 'Speed',
+      rows: [
+        { rowId: 'std', title: 'Standard', description: '3-5 days' },
+        { title: 'Express', description: '' },
+      ],
+    });
+  });
+
+  it('accepts a single untitled section', async () => {
+    const sendMessage = jest.fn().mockResolvedValue({ id: { _serialized: 'LIST2' }, timestamp: 1700000021 });
+    await readyAdapter({ sendMessage }).sendListMessage('x@c.us', {
+      body: 'Pick',
+      buttonText: 'Open',
+      sections: [{ rows: [{ title: 'A' }] }],
+    });
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['no sections', { body: 'b', buttonText: 'Open', sections: [] }, 'at least one section'],
+    [
+      'more than one untitled section',
+      { body: 'b', buttonText: 'Open', sections: [{ rows: [{ title: 'A' }] }, { rows: [{ title: 'B' }] }] },
+      'must title every section',
+    ],
+    [
+      'a section without rows',
+      { body: 'b', buttonText: 'Open', sections: [{ title: 'S', rows: [] }] },
+      'at least one row',
+    ],
+    [
+      'a row without a title',
+      { body: 'b', buttonText: 'Open', sections: [{ title: 'S', rows: [{ title: '' }] }] },
+      'needs a title',
+    ],
+  ])('refuses %s before touching the page', async (_label, list, message) => {
+    const sendMessage = jest.fn();
+    await expect(readyAdapter({ sendMessage }).sendListMessage('x@c.us', list as never)).rejects.toThrow(message);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('rejects with EngineNotReadyError when the session is not connected', async () => {
+    const adapter = new WhatsAppWebJsAdapter({ sessionId: 's', sessionDataPath: './data/sessions', puppeteer: {} });
+    await expect(
+      adapter.sendListMessage('x@c.us', { body: 'b', buttonText: 'Open', sections: [{ rows: [{ title: 'A' }] }] }),
+    ).rejects.toBeInstanceOf(EngineNotReadyError);
+  });
+});
+
+describe('WhatsAppWebJsAdapter.sendButtonsMessage', () => {
+  const readyAdapter = (client: unknown): WhatsAppWebJsAdapter => {
+    const adapter = new WhatsAppWebJsAdapter({ sessionId: 's', sessionDataPath: './data/sessions', puppeteer: {} });
+    (adapter as unknown as { status: EngineStatus }).status = EngineStatus.READY;
+    (adapter as unknown as { client: unknown }).client = client;
+    return adapter;
+  };
+
+  it('sends a wwebjs Buttons message with the title, footer and formatted buttons', async () => {
+    const sendMessage = jest.fn().mockResolvedValue({ id: { _serialized: 'BTN1' }, timestamp: 1700000030 });
+    const result = await readyAdapter({ sendMessage }).sendButtonsMessage('120363000@g.us', {
+      title: 'Order {{id}}',
+      body: 'What would you like to do?',
+      footer: 'Pick one',
+      buttons: [{ id: 'track', body: 'Track order' }, { body: 'Talk to us' }],
+    });
+
+    expect(result).toEqual({ id: 'BTN1', timestamp: 1700000030 });
+    const [to, message] = sendMessage.mock.calls[0] as [
+      string,
+      {
+        body: string;
+        title: string;
+        footer: string;
+        type: string;
+        buttons: { buttonId: string; type: number; buttonText: { displayText: string } }[];
+      },
+    ];
+    expect(to).toBe('120363000@g.us');
+    expect(message.body).toBe('What would you like to do?');
+    expect(message.title).toBe('Order {{id}}');
+    expect(message.footer).toBe('Pick one');
+    expect(message.type).toBe('chat');
+    expect(message.buttons[0]).toEqual({
+      buttonId: 'track',
+      type: 1,
+      buttonText: { displayText: 'Track order' },
+    });
+    // An id-less button gets a generated one, as Buttons._format does.
+    expect(message.buttons[1]).toMatchObject({ type: 1, buttonText: { displayText: 'Talk to us' } });
+    expect(message.buttons[1].buttonId).toEqual(expect.any(String));
+  });
+
+  it.each([
+    ['no buttons', { body: 'b', buttons: [] }, 'at least one button'],
+    [
+      'more than three buttons',
+      {
+        body: 'b',
+        buttons: [{ body: 'A' }, { body: 'B' }, { body: 'C' }, { body: 'D' }],
+      },
+      'at most 3 buttons',
+    ],
+    ['a button without a label', { body: 'b', buttons: [{ body: '' }] }, 'needs a body'],
+  ])('refuses %s before touching the page', async (_label, message, expected) => {
+    const sendMessage = jest.fn();
+    await expect(readyAdapter({ sendMessage }).sendButtonsMessage('x@c.us', message as never)).rejects.toThrow(
+      expected,
+    );
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('rejects with EngineNotReadyError when the session is not connected', async () => {
+    const adapter = new WhatsAppWebJsAdapter({ sessionId: 's', sessionDataPath: './data/sessions', puppeteer: {} });
+    await expect(adapter.sendButtonsMessage('x@c.us', { body: 'b', buttons: [{ body: 'A' }] })).rejects.toBeInstanceOf(
+      EngineNotReadyError,
+    );
+  });
+});
+
 describe('WhatsAppWebJsAdapter.forwardMessage (returns the real sent id, not a synthetic fwd_ id)', () => {
   const readyAdapter = (client: unknown): WhatsAppWebJsAdapter => {
     const adapter = new WhatsAppWebJsAdapter({ sessionId: 's', sessionDataPath: './data/sessions', puppeteer: {} });

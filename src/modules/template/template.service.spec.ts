@@ -3,7 +3,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { TemplateService } from './template.service';
-import { Template } from './entities/template.entity';
+import { Template, TemplateType } from './entities/template.entity';
 import { Session, SessionStatus } from '../session/entities/session.entity';
 import { renderTemplate } from '../../common/utils/template-render';
 
@@ -12,9 +12,13 @@ function createMockTemplate(overrides: Partial<Template> = {}): Template {
     id: 'tpl-uuid-1',
     sessionId: 'sess-1',
     name: 'order-confirmation',
+    type: TemplateType.TEXT,
     body: 'Hi {{customer}}, order {{orderId}} shipped.',
     header: null,
     footer: null,
+    buttonText: null,
+    sections: null,
+    buttons: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     session: undefined as unknown as Session,
@@ -89,6 +93,132 @@ describe('TemplateService', () => {
       expect(repository.create).toHaveBeenCalledWith(
         expect.objectContaining({ header: 'OpenWA Store', footer: 'Reply STOP to opt out' }),
       );
+    });
+
+    it('defaults a template with no type to text, with no list fields', async () => {
+      await service.create('sess-1', { name: 'plain', body: 'Hi' });
+
+      expect(repository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ type: TemplateType.TEXT, buttonText: null, sections: null }),
+      );
+    });
+
+    it('persists a list template with its button and sections', async () => {
+      const sections = [{ title: 'Speed', rows: [{ id: 'std', title: 'Standard' }] }];
+
+      await service.create('sess-1', {
+        name: 'delivery',
+        type: TemplateType.LIST,
+        body: 'How would you like it?',
+        buttonText: 'Choose',
+        sections,
+      });
+
+      expect(repository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ type: TemplateType.LIST, buttonText: 'Choose', sections }),
+      );
+    });
+
+    it('persists a buttons template with its buttons', async () => {
+      const buttons = [{ id: 'track', body: 'Track order' }, { body: 'Talk to us' }];
+
+      await service.create('sess-1', {
+        name: 'order-actions',
+        type: TemplateType.BUTTONS,
+        body: 'What next?',
+        buttons,
+      });
+
+      expect(repository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ type: TemplateType.BUTTONS, buttons, buttonText: null, sections: null }),
+      );
+    });
+
+    it.each([
+      [
+        'a list without buttonText',
+        { name: 'l', type: TemplateType.LIST, body: 'b', sections: [{ rows: [{ title: 'A' }] }] },
+        'requires buttonText',
+      ],
+      [
+        'a list without sections',
+        { name: 'l', type: TemplateType.LIST, body: 'b', buttonText: 'Go' },
+        'at least one section',
+      ],
+      [
+        'a list with two untitled sections',
+        {
+          name: 'l',
+          type: TemplateType.LIST,
+          body: 'b',
+          buttonText: 'Go',
+          sections: [{ rows: [{ title: 'A' }] }, { rows: [{ title: 'B' }] }],
+        },
+        'must title every section',
+      ],
+      [
+        'a list with more than ten rows',
+        {
+          name: 'l',
+          type: TemplateType.LIST,
+          body: 'b',
+          buttonText: 'Go',
+          sections: [{ title: 'S', rows: Array.from({ length: 11 }, (_, i) => ({ title: `R${i}` })) }],
+        },
+        'at most 10 rows',
+      ],
+      [
+        'a buttons template without buttons',
+        { name: 'b', type: TemplateType.BUTTONS, body: 'b' },
+        'at least one button',
+      ],
+      [
+        'a buttons template with four buttons',
+        {
+          name: 'b',
+          type: TemplateType.BUTTONS,
+          body: 'b',
+          buttons: [{ body: 'A' }, { body: 'B' }, { body: 'C' }, { body: 'D' }],
+        },
+        'at most 3 buttons',
+      ],
+      [
+        'a buttons template with an over-long label',
+        { name: 'b', type: TemplateType.BUTTONS, body: 'b', buttons: [{ body: 'a'.repeat(21) }] },
+        'at most 20 characters',
+      ],
+      [
+        'a buttons template carrying list sections',
+        {
+          name: 'b',
+          type: TemplateType.BUTTONS,
+          body: 'b',
+          buttons: [{ body: 'A' }],
+          sections: [{ rows: [{ title: 'R' }] }],
+        },
+        'cannot have sections',
+      ],
+      [
+        'a list template carrying buttons',
+        {
+          name: 'l',
+          type: TemplateType.LIST,
+          body: 'b',
+          buttonText: 'Go',
+          sections: [{ rows: [{ title: 'A' }] }],
+          buttons: [{ body: 'A' }],
+        },
+        'cannot have buttons',
+      ],
+      ['a text template with buttonText', { name: 't', body: 'b', buttonText: 'Go' }, 'cannot have buttonText'],
+      [
+        'a text template with sections',
+        { name: 't', body: 'b', sections: [{ rows: [{ title: 'A' }] }] },
+        'cannot have sections',
+      ],
+    ])('rejects %s with 400', async (_label, dto, message) => {
+      await expect(service.create('sess-1', dto as never)).rejects.toThrow(message);
+      expect(repository.save).not.toHaveBeenCalled();
     });
   });
 
@@ -200,6 +330,72 @@ describe('TemplateService', () => {
       (repository.findOne as jest.Mock).mockResolvedValue(null);
 
       await expect(service.update('sess-1', 'missing', { body: 'x' })).rejects.toThrow(NotFoundException);
+    });
+
+    it('clears buttonText and sections when a list template is switched to text', async () => {
+      (repository.findOne as jest.Mock).mockResolvedValue(
+        createMockTemplate({
+          type: TemplateType.LIST,
+          buttonText: 'Choose',
+          sections: [{ title: 'S', rows: [{ title: 'A' }] }],
+        }),
+      );
+
+      await service.update('sess-1', 'tpl-uuid-1', { type: TemplateType.TEXT });
+
+      expect(repository.update).toHaveBeenCalledWith(
+        { id: 'tpl-uuid-1', sessionId: 'sess-1' },
+        { type: TemplateType.TEXT, buttonText: null, sections: null },
+      );
+    });
+
+    it('clears list fields when a list template is switched to buttons', async () => {
+      (repository.findOne as jest.Mock).mockResolvedValue(
+        createMockTemplate({
+          type: TemplateType.LIST,
+          buttonText: 'Choose',
+          sections: [{ title: 'S', rows: [{ title: 'A' }] }],
+        }),
+      );
+
+      await service.update('sess-1', 'tpl-uuid-1', {
+        type: TemplateType.BUTTONS,
+        buttons: [{ body: 'Track' }],
+      });
+
+      expect(repository.update).toHaveBeenCalledWith(
+        { id: 'tpl-uuid-1', sessionId: 'sess-1' },
+        {
+          type: TemplateType.BUTTONS,
+          buttons: [{ body: 'Track' }],
+          buttonText: null,
+          sections: null,
+        },
+      );
+    });
+
+    it('refuses a switch to buttons that leaves the stored list fields in place', async () => {
+      (repository.findOne as jest.Mock).mockResolvedValue(
+        createMockTemplate({
+          type: TemplateType.LIST,
+          buttonText: 'Choose',
+          sections: [{ title: 'S', rows: [{ title: 'A' }] }],
+        }),
+      );
+
+      await expect(service.update('sess-1', 'tpl-uuid-1', { type: TemplateType.BUTTONS })).rejects.toThrow(
+        'at least one button',
+      );
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses a text template that supplies list fields instead of silently dropping them', async () => {
+      (repository.findOne as jest.Mock).mockResolvedValue(createMockTemplate());
+
+      await expect(service.update('sess-1', 'tpl-uuid-1', { buttonText: 'Go' })).rejects.toThrow(
+        'cannot have buttonText',
+      );
+      expect(repository.update).not.toHaveBeenCalled();
     });
   });
 

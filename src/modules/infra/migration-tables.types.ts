@@ -92,9 +92,17 @@ export interface TemplateRow {
   id: string;
   sessionId: string;
   name: string;
+  /** `text` or `list`; absent in backups taken before the list template type existed. */
+  type?: string | null;
   body: string;
   header: string | null;
   footer: string | null;
+  /** List button label (only for a `list` template); absent in older backups. */
+  buttonText?: string | null;
+  /** List sections as JSON text (only for a `list` template); absent in older backups. */
+  sections?: string | null;
+  /** Reply buttons as JSON text (only for a `buttons` template); absent in older backups. */
+  buttons?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -797,7 +797,55 @@
       "deleteFailed": "Vorlage konnte nicht gelöscht werden: {{message}}",
       "copied": "Vorlagenname wurde kopiert"
     },
-    "sessionSelect": "Sitzung"
+    "sessionSelect": "Sitzung",
+    "type": "Typ",
+    "types": {
+      "text": "Text",
+      "list": "Liste",
+      "buttons": "Buttons"
+    },
+    "typeHints": {
+      "text": "Eine reine Textnachricht.",
+      "list": "Eine Schaltfläche öffnet eine Liste mit Optionen.",
+      "buttons": "Bis zu drei Antwortschaltflächen."
+    },
+    "titleField": "Titel",
+    "titlePlaceholder": "Optionaler Titel über der Nachricht",
+    "listButton": "Beschriftung der Listen-Schaltfläche",
+    "listButtonPlaceholder": "z. B. Option wählen",
+    "sections": "Abschnitte",
+    "sectionTitle": "Abschnittstitel",
+    "sectionTitlePlaceholder": "z. B. Lieferung",
+    "rowTitle": "Optionsbezeichnung",
+    "rowTitlePlaceholder": "z. B. Standard",
+    "rowDescription": "Optionsbeschreibung",
+    "rowDescriptionPlaceholder": "z. B. Ankunft in 3–5 Tagen",
+    "rowId": "Options-ID (optional)",
+    "idPlaceholder": "z. B. standard",
+    "addSection": "Abschnitt hinzufügen",
+    "addRow": "Option hinzufügen",
+    "removeSection": "Abschnitt entfernen",
+    "removeRow": "Option entfernen",
+    "buttons": "Schaltflächen",
+    "buttonLabel": "Schaltflächenbeschriftung",
+    "buttonPlaceholder": "z. B. Bestellung verfolgen",
+    "buttonId": "Schaltflächen-ID (optional)",
+    "addButton": "Schaltfläche hinzufügen",
+    "removeButton": "Schaltfläche entfernen",
+    "errors": {
+      "title": "Bitte vor dem Speichern beheben:",
+      "interactiveTitleTooLong": "Der Titel ist bei diesem Vorlagentyp auf {{max}} Zeichen begrenzt.",
+      "interactiveFooterTooLong": "Die Fußzeile ist bei diesem Vorlagentyp auf {{max}} Zeichen begrenzt.",
+      "listNeedsButtonText": "Eine Listenvorlage braucht die Beschriftung der Schaltfläche, die sie öffnet.",
+      "listNeedsSection": "Eine Listenvorlage braucht mindestens einen Abschnitt.",
+      "listSectionNeedsRow": "Jeder Abschnitt braucht mindestens eine Option.",
+      "listRowNeedsTitle": "Jede Option braucht eine Bezeichnung.",
+      "listSectionNeedsTitle": "Bei mehr als einem Abschnitt braucht jeder Abschnitt einen Titel.",
+      "listTooManyRows": "Eine Liste zeigt insgesamt höchstens {{max}} Optionen.",
+      "buttonsNeedsButton": "Eine Schaltflächenvorlage braucht mindestens eine Schaltfläche.",
+      "buttonsTooMany": "Eine Nachricht zeigt höchstens {{max}} Schaltflächen.",
+      "buttonNeedsBody": "Jede Schaltfläche braucht eine Beschriftung."
+    }
   },
   "apiKeys": {
     "title": "API-Schlüssel",

@@ -404,6 +404,18 @@ export class BaileysAdapter implements IWhatsAppEngine {
     return this.messaging.sendPollMessage(chatId, poll);
   }
 
+  // Baileys CAN send lists ({ text, title, footer, buttonText, sections }); this is adapter-gap, not a
+  // library limitation. Kept unsupported until the adapter is wired, so callers get a truthful 501.
+  sendListMessage(): Promise<MessageResult> {
+    return this.unsupported('sendListMessage');
+  }
+
+  // Baileys CAN send reply buttons ({ text, footer, buttons: [{buttonId, buttonText, type}] }); this is
+  // adapter-gap, not a library limitation. Kept unsupported until the adapter is wired.
+  sendButtonsMessage(): Promise<MessageResult> {
+    return this.unsupported('sendButtonsMessage');
+  }
+
   async replyToMessage(chatId: string, quotedMsgId: string, text: string, mentions?: string[]): Promise<MessageResult> {
     return this.messaging.replyToMessage(chatId, quotedMsgId, text, mentions);
   }

@@ -797,7 +797,55 @@
       "deleteFailed": "刪除範本失敗：{{message}}",
       "copied": "已複製範本名稱"
     },
-    "sessionSelect": "工作階段"
+    "sessionSelect": "工作階段",
+    "type": "類型",
+    "types": {
+      "text": "文字",
+      "list": "清單",
+      "buttons": "按鈕"
+    },
+    "typeHints": {
+      "text": "純文字訊息。",
+      "list": "一個按鈕開啟選項清單。",
+      "buttons": "最多三個回覆按鈕。"
+    },
+    "titleField": "標題",
+    "titlePlaceholder": "訊息上方的選填標題",
+    "listButton": "清單按鈕文字",
+    "listButtonPlaceholder": "例如：選擇一個選項",
+    "sections": "分區",
+    "sectionTitle": "分區標題",
+    "sectionTitlePlaceholder": "例如：送貨",
+    "rowTitle": "選項文字",
+    "rowTitlePlaceholder": "例如：標準",
+    "rowDescription": "選項描述",
+    "rowDescriptionPlaceholder": "例如：3-5 天送達",
+    "rowId": "選項 ID（選填）",
+    "idPlaceholder": "例如：standard",
+    "addSection": "新增分區",
+    "addRow": "新增選項",
+    "removeSection": "移除分區",
+    "removeRow": "移除選項",
+    "buttons": "按鈕",
+    "buttonLabel": "按鈕文字",
+    "buttonPlaceholder": "例如：追蹤訂單",
+    "buttonId": "按鈕 ID（選填）",
+    "addButton": "新增按鈕",
+    "removeButton": "移除按鈕",
+    "errors": {
+      "title": "儲存前請先修正：",
+      "interactiveTitleTooLong": "此範本類型的標題最多 {{max}} 個字元。",
+      "interactiveFooterTooLong": "此範本類型的頁尾最多 {{max}} 個字元。",
+      "listNeedsButtonText": "清單範本需要開啟它的按鈕文字。",
+      "listNeedsSection": "清單範本至少需要一個分區。",
+      "listSectionNeedsRow": "每個分區至少需要一個選項。",
+      "listRowNeedsTitle": "每個選項都需要文字。",
+      "listSectionNeedsTitle": "有多個分區時，每個分區都需要標題。",
+      "listTooManyRows": "一個清單總共最多顯示 {{max}} 個選項。",
+      "buttonsNeedsButton": "按鈕範本至少需要一個按鈕。",
+      "buttonsTooMany": "一則訊息最多顯示 {{max}} 個按鈕。",
+      "buttonNeedsBody": "每個按鈕都需要文字。"
+    }
   },
   "apiKeys": {
     "title": "API 金鑰",

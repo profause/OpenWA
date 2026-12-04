@@ -797,7 +797,55 @@
       "deleteFailed": "删除模板失败：{{message}}",
       "copied": "已复制模板名称"
     },
-    "sessionSelect": "会话"
+    "sessionSelect": "会话",
+    "type": "类型",
+    "types": {
+      "text": "文本",
+      "list": "列表",
+      "buttons": "按钮"
+    },
+    "typeHints": {
+      "text": "纯文本消息。",
+      "list": "一个按钮打开选项列表。",
+      "buttons": "最多三个回复按钮。"
+    },
+    "titleField": "标题",
+    "titlePlaceholder": "消息上方的可选标题",
+    "listButton": "列表按钮文字",
+    "listButtonPlaceholder": "例如：选择一个选项",
+    "sections": "分区",
+    "sectionTitle": "分区标题",
+    "sectionTitlePlaceholder": "例如：配送",
+    "rowTitle": "选项文字",
+    "rowTitlePlaceholder": "例如：标准",
+    "rowDescription": "选项描述",
+    "rowDescriptionPlaceholder": "例如：3-5 天送达",
+    "rowId": "选项 ID（可选）",
+    "idPlaceholder": "例如：standard",
+    "addSection": "添加分区",
+    "addRow": "添加选项",
+    "removeSection": "删除分区",
+    "removeRow": "删除选项",
+    "buttons": "按钮",
+    "buttonLabel": "按钮文字",
+    "buttonPlaceholder": "例如：跟踪订单",
+    "buttonId": "按钮 ID（可选）",
+    "addButton": "添加按钮",
+    "removeButton": "删除按钮",
+    "errors": {
+      "title": "保存前请先修正：",
+      "interactiveTitleTooLong": "此模板类型的标题最多 {{max}} 个字符。",
+      "interactiveFooterTooLong": "此模板类型的页脚最多 {{max}} 个字符。",
+      "listNeedsButtonText": "列表模板需要打开它的按钮文字。",
+      "listNeedsSection": "列表模板至少需要一个分区。",
+      "listSectionNeedsRow": "每个分区至少需要一个选项。",
+      "listRowNeedsTitle": "每个选项都需要文字。",
+      "listSectionNeedsTitle": "有多个分区时，每个分区都需要标题。",
+      "listTooManyRows": "一个列表总共最多显示 {{max}} 个选项。",
+      "buttonsNeedsButton": "按钮模板至少需要一个按钮。",
+      "buttonsTooMany": "一条消息最多显示 {{max}} 个按钮。",
+      "buttonNeedsBody": "每个按钮都需要文字。"
+    }
   },
   "apiKeys": {
     "title": "API 密钥",

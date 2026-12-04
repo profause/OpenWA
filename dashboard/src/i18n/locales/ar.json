@@ -822,7 +822,55 @@
       "deleteFailed": "فشل حذف القالب: {{message}}",
       "copied": "تم نسخ اسم القالب"
     },
-    "sessionSelect": "الجلسة"
+    "sessionSelect": "الجلسة",
+    "type": "النوع",
+    "types": {
+      "text": "نص",
+      "list": "قائمة",
+      "buttons": "أزرار"
+    },
+    "typeHints": {
+      "text": "رسالة نصية عادية.",
+      "list": "يفتح زر واحد قائمة بالخيارات.",
+      "buttons": "حتى ثلاثة أزرار رد."
+    },
+    "titleField": "العنوان",
+    "titlePlaceholder": "عنوان اختياري فوق الرسالة",
+    "listButton": "نص زر القائمة",
+    "listButtonPlaceholder": "مثال: اختر خيارًا",
+    "sections": "الأقسام",
+    "sectionTitle": "عنوان القسم",
+    "sectionTitlePlaceholder": "مثال: التوصيل",
+    "rowTitle": "نص الخيار",
+    "rowTitlePlaceholder": "مثال: عادي",
+    "rowDescription": "وصف الخيار",
+    "rowDescriptionPlaceholder": "مثال: يصل خلال 3-5 أيام",
+    "rowId": "معرّف الخيار (اختياري)",
+    "idPlaceholder": "مثال: standard",
+    "addSection": "إضافة قسم",
+    "addRow": "إضافة خيار",
+    "removeSection": "إزالة القسم",
+    "removeRow": "إزالة الخيار",
+    "buttons": "الأزرار",
+    "buttonLabel": "نص الزر",
+    "buttonPlaceholder": "مثال: تتبع الطلب",
+    "buttonId": "معرّف الزر (اختياري)",
+    "addButton": "إضافة زر",
+    "removeButton": "إزالة الزر",
+    "errors": {
+      "title": "أصلح هذه قبل الحفظ:",
+      "interactiveTitleTooLong": "يقتصر العنوان على {{max}} حرفًا في هذا النوع من القوالب.",
+      "interactiveFooterTooLong": "يقتصر التذييل على {{max}} حرفًا في هذا النوع من القوالب.",
+      "listNeedsButtonText": "يحتاج قالب القائمة إلى نص الزر الذي يفتحها.",
+      "listNeedsSection": "يحتاج قالب القائمة إلى قسم واحد على الأقل.",
+      "listSectionNeedsRow": "يحتاج كل قسم إلى خيار واحد على الأقل.",
+      "listRowNeedsTitle": "يحتاج كل خيار إلى نص.",
+      "listSectionNeedsTitle": "عند وجود أكثر من قسم، يحتاج كل قسم إلى عنوان.",
+      "listTooManyRows": "تعرض القائمة {{max}} خيارًا كحد أقصى إجمالًا.",
+      "buttonsNeedsButton": "يحتاج قالب الأزرار إلى زر واحد على الأقل.",
+      "buttonsTooMany": "تعرض الرسالة {{max}} زرًا كحد أقصى.",
+      "buttonNeedsBody": "يحتاج كل زر إلى نص."
+    }
   },
   "apiKeys": {
     "title": "مفاتيح API",

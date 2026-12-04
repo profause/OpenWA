@@ -1360,31 +1360,66 @@ class AuthValidateResponse(_AuthValidateRequired, total=False):
 # ── Template ──────────────────────────────────────────────────────
 
 
+class TemplateListRow(TypedDict):
+    # id is optional: the engine generates one when omitted.
+    id: NotRequired[str]
+    title: str
+    description: NotRequired[str]
+
+
+class TemplateListSection(TypedDict):
+    # Optional only for a single-section list; more than one section must be titled.
+    title: NotRequired[str]
+    rows: list[TemplateListRow]
+
+
+class TemplateButton(TypedDict):
+    # id is optional: the engine generates one when omitted.
+    id: NotRequired[str]
+    body: str
+
+
 class TemplateRecord(TypedDict):
     id: str
     sessionId: str
     name: str
+    # "text" (plain text), "list" (WhatsApp List) or "buttons" (WhatsApp reply buttons).
+    type: Literal["text", "list", "buttons"]
     # template body with {{variable}} placeholders
     body: str
     header: NotRequired[str | None]
     footer: NotRequired[str | None]
+    # List button label; only set for type "list".
+    buttonText: NotRequired[str | None]
+    # List sections and rows; only set for type "list".
+    sections: NotRequired[list[TemplateListSection] | None]
+    # Reply buttons; only set for type "buttons".
+    buttons: NotRequired[list[TemplateButton] | None]
     createdAt: str
     updatedAt: str
 
 
 class CreateTemplateRequest(TypedDict):
-    # name + body required; header/footer optional.
+    # name + body required; header/footer/type/buttonText/sections optional.
     name: str
+    type: NotRequired[Literal["text", "list", "buttons"]]
     body: str
     header: NotRequired[str]
     footer: NotRequired[str]
+    buttonText: NotRequired[str]
+    sections: NotRequired[list[TemplateListSection]]
+    buttons: NotRequired[list[TemplateButton]]
 
 
 class UpdateTemplateRequest(TypedDict, total=False):
     name: str
+    type: Literal["text", "list", "buttons"]
     body: str
     header: str
     footer: str
+    buttonText: str
+    sections: list[TemplateListSection]
+    buttons: list[TemplateButton]
 
 
 # ── Label (WhatsApp Business) ─────────────────────────────────────

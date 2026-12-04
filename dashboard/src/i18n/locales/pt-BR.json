@@ -1052,7 +1052,55 @@
       "deleteFailed": "Erro ao excluir o modelo: {{message}}",
       "copied": "Nome do modelo copiado"
     },
-    "sessionSelect": "Sessão"
+    "sessionSelect": "Sessão",
+    "type": "Tipo",
+    "types": {
+      "text": "Texto",
+      "list": "Lista",
+      "buttons": "Botões"
+    },
+    "typeHints": {
+      "text": "Uma mensagem de texto simples.",
+      "list": "Um botão abre uma lista de opções.",
+      "buttons": "Até três botões de resposta."
+    },
+    "titleField": "Título",
+    "titlePlaceholder": "Título opcional acima da mensagem",
+    "listButton": "Rótulo do botão da lista",
+    "listButtonPlaceholder": "ex.: Escolher uma opção",
+    "sections": "Seções",
+    "sectionTitle": "Título da seção",
+    "sectionTitlePlaceholder": "ex.: Entrega",
+    "rowTitle": "Rótulo da opção",
+    "rowTitlePlaceholder": "ex.: Padrão",
+    "rowDescription": "Descrição da opção",
+    "rowDescriptionPlaceholder": "ex.: Chega em 3 a 5 dias",
+    "rowId": "Id da opção (opcional)",
+    "idPlaceholder": "ex.: padrao",
+    "addSection": "Adicionar seção",
+    "addRow": "Adicionar opção",
+    "removeSection": "Remover seção",
+    "removeRow": "Remover opção",
+    "buttons": "Botões",
+    "buttonLabel": "Rótulo do botão",
+    "buttonPlaceholder": "ex.: Rastrear pedido",
+    "buttonId": "Id do botão (opcional)",
+    "addButton": "Adicionar botão",
+    "removeButton": "Remover botão",
+    "errors": {
+      "title": "Corrija isto antes de salvar:",
+      "interactiveTitleTooLong": "O título é limitado a {{max}} caracteres neste tipo de modelo.",
+      "interactiveFooterTooLong": "O rodapé é limitado a {{max}} caracteres neste tipo de modelo.",
+      "listNeedsButtonText": "Um modelo de lista precisa do rótulo do botão que a abre.",
+      "listNeedsSection": "Um modelo de lista precisa de pelo menos uma seção.",
+      "listSectionNeedsRow": "Cada seção precisa de pelo menos uma opção.",
+      "listRowNeedsTitle": "Cada opção precisa de um rótulo.",
+      "listSectionNeedsTitle": "Com mais de uma seção, cada seção precisa de um título.",
+      "listTooManyRows": "Uma lista mostra no máximo {{max}} opções no total.",
+      "buttonsNeedsButton": "Um modelo de botões precisa de pelo menos um botão.",
+      "buttonsTooMany": "Uma mensagem mostra no máximo {{max}} botões.",
+      "buttonNeedsBody": "Cada botão precisa de um rótulo."
+    }
   },
   "numberChecker": {
     "subtitle": "Verifique de forma silenciosa se números de telefone têm contas ativas no WhatsApp, sem enviar mensagens",
